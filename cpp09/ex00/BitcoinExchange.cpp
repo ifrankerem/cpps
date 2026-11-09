@@ -1,23 +1,19 @@
 #include "BitcoinExchange.hpp"
 #include <fstream>
-#include <stdlib.h>     /* strtod */
+#include <map>
 #include <cstdlib>
 #include <cctype>
+#include <iostream>
+#include <string>
 
 BitcoinExchange::BitcoinExchange()
 {
 	std::ifstream database("data.csv");
 	if(!database.is_open())
-		throw new FileOpenException;
+		throw FileOpenException();
 	std::string line;
-	int i = 0;
 	while(std::getline(database,line))
 	{
-		if(i == 0)
-		{
-			i++;
-			continue;
-		}
 		std::string left;
 		std::string right;
 		if(splitLine(line, ",", left, right))
@@ -29,7 +25,6 @@ BitcoinExchange::BitcoinExchange()
 					_database[left] = out;
 			}
 		}
-		i++;
 	}
 }
 
@@ -42,7 +37,7 @@ BitcoinExchange& BitcoinExchange::operator=(const BitcoinExchange& other)
 {
     if (this != &other)
     {
-        
+        _database = other._database;
     }
 
     return *this;
@@ -50,7 +45,6 @@ BitcoinExchange& BitcoinExchange::operator=(const BitcoinExchange& other)
 
 BitcoinExchange::~BitcoinExchange()
 {
-	//TODO
 }
 
 const char* BitcoinExchange::FileOpenException::what() const throw()
@@ -110,33 +104,53 @@ bool BitcoinExchange::toDouble(const std::string& str, double& out)
 	return true;
 }
 
-BitcoinExchange::get_datas(const std::string& file_name)
+void BitcoinExchange::print_datas(const std::string& file_name)
 {
-	std::ifstream input_txt(file_name);
-	if(input_txt.is_open())
-		throw new FileOpenException;
+	std::ifstream input_txt(file_name.c_str());
+	if(!input_txt.is_open())
+		throw FileOpenException();
 	std::string line;
 	int i = 0;
 	while(std::getline(input_txt,line))
 	{
-		if(i == 0)
+		if(line == "date | value" && i == 0)
 		{
 			i++;
 			continue;
 		}
-		std::string left;
 		std::string right;
-		if(splitLine(line, ",", left, right))
+		std::string left;
+		if(splitLine(line, " | ", left, right))
 		{
 			if(isValidDate(left))
 			{
 				double out;
 				if(toDouble(right, out))
-					_input[left] = out;
+				{
+					if(out < 0)
+						std::cout << "Error: not a positive number." << std::endl;
+					else if(out > 1000)
+						std::cout << "Error: too large a number." << std::endl;
+					else
+					{
+						std::map<std::string, double>::const_iterator it = _database.upper_bound(left);
+						if(it == _database.begin())
+						{
+							std::cout << "Error: bad input => " << left << std::endl;
+							continue;
+						}
+						--it;
+						std::cout << left << " => " << right << " = " << out * it->second << std::endl;
+					}
+				}
+				else
+					std::cout << "Error: bad input => " << right << std::endl;
 			}
+			else
+				std::cout << "Error: bad input => " << left << std::endl;
 		}
+		else
+			std::cout << "Error: bad input => " << line << std::endl;
 		i++;
 	}
 }
-
-

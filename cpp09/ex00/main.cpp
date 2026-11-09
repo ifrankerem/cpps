@@ -7,9 +7,10 @@ int main(int argc, char *argv[]){
 	try 
 	{
 		if(argc != 2)
-			throw std::invalid_argument("usage ./btc input.txt");
+			throw std::invalid_argument("Error: could not open file.");
 		BitcoinExchange a;
-		a.get_datas(argv[1]);
+		//a.get_datas(argv[1]);
+		a.print_datas(argv[1]);
 	}
 	catch (const std::exception& e) 
 	{
