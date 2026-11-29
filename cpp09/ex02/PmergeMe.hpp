@@ -11,6 +11,8 @@ private:
 
 	std::vector<std::vector<int> > _v;
 	std::deque<std::deque<int> > _q;
+	std::vector<std::vector<int> > sorted_vector;
+	std::deque<std::deque<int> > sorted_deque;
 	std::vector<int> _input;
 
 public:
@@ -22,6 +24,8 @@ public:
     size_t getSize() const;
     double ft_vect();
     double ft_q();
+    void  printSortedVector();
+
 
 };
 

@@ -13,8 +13,15 @@ int main(int argc, char *argv[]){
 		double vect_t = a.ft_vect();
 		double q_t = a.ft_q();
 
-		std::cout << "Time to process a range of " << size << "elements with std::vector :" << std::fixed << std::setprecision(5) << vect_t << " us" << std::endl;
-		std::cout << "Time to process a range of " << size << "elements with std::dequeue :" << std::fixed << std::setprecision(5) << q_t << " us" << std::endl;
+		std::cout << "Before: ";
+		for(int i = 1; i < argc ; i++ )
+			 std::cout << argv[i] << " ";
+		std::cout << std::endl;
+		std::cout << "After: ";
+		a.printSortedVector();
+	 	std::cout << std::endl;
+		std::cout << "Time to process a range of " << size << " elements with std::vector : " << std::fixed << std::setprecision(5) << vect_t << " us" << std::endl;
+		std::cout << "Time to process a range of " << size << "elements with std::deque :" << std::fixed << std::setprecision(5) << q_t << " us" << std::endl;
 		
 	}
 	catch (const std::exception& e) 
