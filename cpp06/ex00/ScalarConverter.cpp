@@ -1,4 +1,36 @@
 #include "ScalarConverter.hpp"
+#include <iostream>
+#include <cctype>
+#include <climits>
+#include <cfloat>
+#include <cstdlib>
+#include <cerrno>
+#include <iomanip>
+#include <cmath>
+#include <limits>
+
+enum e_type
+{
+	CHAR,
+	INT,
+	FLOAT,
+	DOUBLE,
+	PSEUDO_NAN,
+	PSEUDO_INF,
+	INVALID
+};
+
+// Tam sayı değerleri "42.0" diye, diğerlerini tipin hassasiyetiyle yazar.
+static void printReal(double value, int digits)
+{
+	if (value == std::floor(value))
+		std::cout << std::fixed << std::setprecision(1) << value;
+	else
+	{
+		std::cout.unsetf(std::ios::fixed);
+		std::cout << std::setprecision(digits) << value;
+	}
+}
 
 ScalarConverter::ScalarConverter() {}
 
@@ -15,7 +47,7 @@ ScalarConverter& ScalarConverter::operator=(const ScalarConverter& other)
 
 ScalarConverter::~ScalarConverter() {}
 
-bool ScalarConverter::isIntLiteral(const std::string& literal)
+static bool isIntLiteral(const std::string& literal)
 {
 	if (literal.empty())
 		return false;
@@ -35,7 +67,7 @@ bool ScalarConverter::isIntLiteral(const std::string& literal)
 	return true;
 }
 
-bool ScalarConverter::hasOneDot(const std::string& literal, bool endsWithF)
+static bool hasOneDot(const std::string& literal, bool endsWithF)
 {
 	size_t len = literal.length();
 	size_t lastIndex = endsWithF ? len - 2 : len - 1;
@@ -59,7 +91,7 @@ bool ScalarConverter::hasOneDot(const std::string& literal, bool endsWithF)
 	return true;
 }
 
-bool ScalarConverter::isFloatLiteral(const std::string& literal)
+static bool isFloatLiteral(const std::string& literal)
 {
 	if (literal.empty() || literal[literal.length() - 1] != 'f')
 		return false;
@@ -77,7 +109,7 @@ bool ScalarConverter::isFloatLiteral(const std::string& literal)
 	return true;
 }
 
-bool ScalarConverter::isDoubleLiteral(const std::string& literal)
+static bool isDoubleLiteral(const std::string& literal)
 {
 	if (literal.empty())
 		return false;
@@ -93,7 +125,7 @@ bool ScalarConverter::isDoubleLiteral(const std::string& literal)
 	return true;
 }
 
-e_type ScalarConverter::detectType(const std::string& literal)
+static e_type detectType(const std::string& literal)
 {
 	if (literal == "nan" || literal == "nanf")
 		return PSEUDO_NAN;
@@ -101,6 +133,8 @@ e_type ScalarConverter::detectType(const std::string& literal)
 		|| literal == "-inf" || literal == "-inff")
 		return PSEUDO_INF;
 	if (literal.length() == 1 && !isdigit(literal[0]))
+		return CHAR;
+	if (literal.length() == 3 && literal[0] == '\'' && literal[2] == '\'')
 		return CHAR;
 	if (isIntLiteral(literal))
 		return INT;
@@ -111,7 +145,7 @@ e_type ScalarConverter::detectType(const std::string& literal)
 	return INVALID;
 }
 
-void ScalarConverter::printChar(double value)
+static void printChar(double value)
 {
 	if (value < 0 || value > 127)
 		std::cout << "char: impossible" << std::endl;
@@ -121,7 +155,7 @@ void ScalarConverter::printChar(double value)
 		std::cout << "char: '" << static_cast<char>(value) << "'" << std::endl;
 }
 
-void ScalarConverter::printInt(double value)
+static void printInt(double value)
 {
 	if (value < INT_MIN || value > INT_MAX)
 		std::cout << "int: impossible" << std::endl;
@@ -129,24 +163,26 @@ void ScalarConverter::printInt(double value)
 		std::cout << "int: " << static_cast<int>(value) << std::endl;
 }
 
-void ScalarConverter::printFloat(double value)
+static void printFloat(double value)
 {
 	if (value < -FLT_MAX || value > FLT_MAX)
 		std::cout << "float: impossible" << std::endl;
 	else
 	{
-		std::cout << std::fixed << std::setprecision(1);
-		std::cout << "float: " << static_cast<float>(value) << "f" << std::endl;
+		std::cout << "float: ";
+		printReal(static_cast<float>(value), std::numeric_limits<float>::digits10);
+		std::cout << "f" << std::endl;
 	}
 }
 
-void ScalarConverter::printDouble(double value)
+static void printDouble(double value)
 {
-	std::cout << std::fixed << std::setprecision(1);
-	std::cout << "double: " << value << std::endl;
+	std::cout << "double: ";
+	printReal(value, std::numeric_limits<double>::digits10);
+	std::cout << std::endl;
 }
 
-void ScalarConverter::printImpossible()
+static void printImpossible()
 {
 	std::cout << "char: impossible" << std::endl;
 	std::cout << "int: impossible" << std::endl;
@@ -183,7 +219,10 @@ void ScalarConverter::convert(const std::string& literal)
 
 		case CHAR:
 		{
-			double value = static_cast<double>(literal[0]);
+			char c = literal[0];
+			if (literal.length() == 3)
+				c = literal[1];
+			double value = static_cast<double>(c);
 			printChar(value);
 			printInt(value);
 			printFloat(value);
@@ -223,13 +262,16 @@ void ScalarConverter::convert(const std::string& literal)
 		case FLOAT:
 		{
 			char* end;
-			float f = std::strtof(literal.c_str(), &end);
+			double d = std::strtod(literal.c_str(), &end);
 			if (*end != '\0' && !(*end == 'f' && *(end + 1) == '\0'))
 			{
 				printImpossible();
 				break;
 			}
-			double value = static_cast<double>(f);
+			// float aralığı dışındaki bir double'ı float'a cast etmek UB; o durumda printFloat "impossible" basar
+			double value = d;
+			if (d >= -FLT_MAX && d <= FLT_MAX)
+				value = static_cast<double>(static_cast<float>(d));
 			printChar(value);
 			printInt(value);
 			printFloat(value);

@@ -1,6 +1,8 @@
 #include <string>
 #include <sstream>
 #include <iostream>
+#include <cstdlib>
+#include <ctime>
 #include "Base.hpp"
 #include "A.hpp"
 #include "B.hpp"
@@ -43,7 +45,7 @@ static std::string identify_ptr_output(Base* p)
     std::ostringstream oss;
     std::streambuf* old = std::cout.rdbuf(oss.rdbuf());
 
-    Base::identify(p);
+    identify(p);
     std::cout.rdbuf(old);
     return strip_newline(oss.str());
 }
@@ -53,13 +55,15 @@ static std::string identify_ref_output(Base& p)
     std::ostringstream oss;
     std::streambuf* old = std::cout.rdbuf(oss.rdbuf());
 
-    Base::identify(p);
+    identify(p);
     std::cout.rdbuf(old);
     return strip_newline(oss.str());
 }
 
 int main()
 {
+    std::srand(std::time(NULL));
+
     // 1. identify(Base*) on stack objects
     A a;
     B b;
@@ -106,7 +110,7 @@ int main()
     int i = 0;
     while (i < 300)
     {
-        Base* p = Base::generate();
+        Base* p = generate();
 
         if (p == 0)
         {

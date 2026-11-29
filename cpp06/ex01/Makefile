@@ -1,9 +1,9 @@
 CXX = c++
 CXXFLAGS = -Wall -Wextra -Werror -std=c++98 -pedantic -g
-INFILES = main.cpp Serialization.cpp
+INFILES = main.cpp Serializer.cpp
 OBJFILES = $(INFILES:.cpp=.o)
 
-NAME = Serialization
+NAME = serializer
 
 all: $(NAME)
 

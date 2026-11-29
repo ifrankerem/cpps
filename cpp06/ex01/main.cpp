@@ -1,6 +1,6 @@
 #include <string>
 #include <iostream>
-#include "Serialization.hpp"
+#include "Serializer.hpp"
 
 static int passed = 0;
 static int failed = 0;
@@ -19,13 +19,13 @@ void check(const std::string& label, bool ok)
 int main()
 {
     // 1. heap object round-trip
-    Serialization::Data* a = new Serialization::Data();
+    Data* a = new Data();
     a->x = 42;
     a->y = -7;
     a->str = "hello";
 
-    uintptr_t raw = Serialization::serialize(a);
-    Serialization::Data* b = Serialization::deserialize(raw);
+    uintptr_t raw = Serializer::serialize(a);
+    Data* b = Serializer::deserialize(raw);
 
     check("heap pointer round-trip", a == b);
     check("heap x value preserved", b->x == 42);
@@ -38,50 +38,50 @@ int main()
     delete a;
 
     // 2. null pointer
-    Serialization::Data* n = 0;
-    uintptr_t raw0 = Serialization::serialize(n);
-    Serialization::Data* dn = Serialization::deserialize(raw0);
+    Data* n = 0;
+    uintptr_t raw0 = Serializer::serialize(n);
+    Data* dn = Serializer::deserialize(raw0);
     check("null pointer round-trip", dn == 0);
 
     // 3. multiple distinct objects
-    Serialization::Data* c = new Serialization::Data();
+    Data* c = new Data();
     c->x = 1;
     c->str = "first";
-    Serialization::Data* d = new Serialization::Data();
+    Data* d = new Data();
     d->x = 2;
     d->str = "second";
 
-    uintptr_t rc = Serialization::serialize(c);
-    uintptr_t rd = Serialization::serialize(d);
+    uintptr_t rc = Serializer::serialize(c);
+    uintptr_t rd = Serializer::serialize(d);
 
     check("distinct objects stay distinct",
-          Serialization::deserialize(rc) != Serialization::deserialize(rd));
+          Serializer::deserialize(rc) != Serializer::deserialize(rd));
     check("first object value preserved",
-          Serialization::deserialize(rc)->x == 1);
+          Serializer::deserialize(rc)->x == 1);
     check("second object value preserved",
-          Serialization::deserialize(rd)->x == 2);
+          Serializer::deserialize(rd)->x == 2);
 
     delete c;
     delete d;
 
     // 4. stack object
-    Serialization::Data s;
+    Data s;
     s.x = 100;
     s.y = 200;
     s.str = "stack";
 
-    Serialization::Data* ps = Serialization::deserialize(Serialization::serialize(&s));
+    Data* ps = Serializer::deserialize(Serializer::serialize(&s));
     check("stack pointer round-trip", ps == &s);
     check("stack string value preserved", ps->str == "stack");
 
     // 5. empty string
-    Serialization::Data* e = new Serialization::Data();
+    Data* e = new Data();
     e->x = 0;
     e->y = 0;
     e->str = "";
 
-    uintptr_t re = Serialization::serialize(e);
-    check("empty string preserved", Serialization::deserialize(re)->str == "");
+    uintptr_t re = Serializer::serialize(e);
+    check("empty string preserved", Serializer::deserialize(re)->str == "");
 
     delete e;
 

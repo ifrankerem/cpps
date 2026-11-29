@@ -22,7 +22,4 @@ fclean: clean
 
 re: fclean all
 
-test: $(NAME)
-	@bash tests.sh
-
-.PHONY: all clean fclean re test
+.PHONY: all clean fclean re

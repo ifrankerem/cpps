@@ -4,13 +4,15 @@
 #include <cstdlib>
 #include <cctype>
 #include <iostream>
+#include <iomanip>
+#include <stdexcept>
 #include <string>
 
 BitcoinExchange::BitcoinExchange()
 {
 	std::ifstream database("data.csv");
 	if(!database.is_open())
-		throw FileOpenException();
+		throw std::runtime_error("Error: could not open database data.csv.");
 	std::string line;
 	while(std::getline(database,line))
 	{
@@ -140,7 +142,8 @@ void BitcoinExchange::print_datas(const std::string& file_name)
 							continue;
 						}
 						--it;
-						std::cout << left << " => " << right << " = " << out * it->second << std::endl;
+						// 15 anlamlı basamak: büyük sonuçlar bilimsel gösterime geçmesin, 0.3*3 yine "0.9" çıksın
+						std::cout << left << " => " << right << " = " << std::setprecision(15) << out * it->second << std::endl;
 					}
 				}
 				else

@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 template <typename T>
-Array<T>::Array() : _size(0), _arr(new T[0]()) {}
+Array<T>::Array() : _size(0), _arr(NULL) {}
 
 
 
@@ -15,7 +15,7 @@ Array<T>::Array(const unsigned int &n): _size(n), _arr(new T[n]()) {}
 
 
 template <typename T>
-Array<T>::Array(const Array& other) : _size(0) , _arr(new T[0]()) //safety first
+Array<T>::Array(const Array& other) : _size(0), _arr(NULL)
 {
 	*this = other;
 }
