@@ -18,7 +18,6 @@ static void show(const std::string& label, Data* ptr)
 
 int main()
 {
-    // 1. heap object
     Data* a = new Data();
     a->x = 42;
     a->y = -7;
@@ -52,6 +51,22 @@ int main()
     s.y = 200;
     s.str = "stack";
     show("stack object", &s);
+
+
+    Data* m = new Data();
+    m->x = 42;
+    m->y = -7;
+    m->str = "equal";
+    Data *n = Serializer::deserialize(Serializer::serialize(m));
+    show("equal", m);
+    show("equal", n);
+    if(m == n)
+    	std::cout << "these are equal" << std::endl;
+    else
+     	std::cout << "these are not equal" << std::endl;
+
+    delete m;
+
 
     return 0;
 }

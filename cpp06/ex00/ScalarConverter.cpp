@@ -19,7 +19,6 @@ enum e_type
 	INVALID
 };
 
-// Tam sayı değerleri "42.0" diye, diğerlerini tipin hassasiyetiyle yazar.
 static void printReal(double value, int digits)
 {
 	if (value == std::floor(value))
@@ -106,6 +105,8 @@ static bool isFloatLiteral(const std::string& literal)
 		char c = literal[i];
 		if (!isdigit(c) && c != '+' && c != '-' && c != '.')
 			return false;
+		if ((c == '+' || c == '-') && i != 0)
+			return false;
 	}
 	return true;
 }
@@ -121,6 +122,8 @@ static bool isDoubleLiteral(const std::string& literal)
 	{
 		char c = literal[i];
 		if (!isdigit(c) && c != '+' && c != '-' && c != '.')
+			return false;
+		if ((c == '+' || c == '-') && i != 0)
 			return false;
 	}
 	return true;
@@ -233,7 +236,6 @@ void ScalarConverter::convert(const std::string& literal)
 
 		case INT:
 		{
-			// isIntLiteral sadece [+-]rakam geçirir; double tüm int aralığını kayıpsız tutar
 			double value = std::strtod(literal.c_str(), NULL);
 			printChar(value);
 			printInt(value);
@@ -243,13 +245,8 @@ void ScalarConverter::convert(const std::string& literal)
 		}
 		case FLOAT:
 		{
-			char* end;
-			double d = std::strtod(literal.c_str(), &end);
-			if (*end != '\0' && !(*end == 'f' && *(end + 1) == '\0'))
-			{
-				printImpossible();
-				break;
-			}
+			// isFloatLiteral formatı doğruladı; strtod sondaki 'f'de durur
+			double d = std::strtod(literal.c_str(), NULL);
 			// float aralığı dışındaki bir double'ı float'a cast etmek UB; o durumda printFloat "impossible" basar
 			double value = d;
 			if (d >= -FLT_MAX && d <= FLT_MAX)
@@ -262,13 +259,7 @@ void ScalarConverter::convert(const std::string& literal)
 		}
 		case DOUBLE:
 		{
-			char* end;
-			double d = std::strtod(literal.c_str(), &end);
-			if (*end != '\0')
-			{
-				printImpossible();
-				break;
-			}
+			double d = std::strtod(literal.c_str(), NULL);
 			printChar(d);
 			printInt(d);
 			printFloat(d);
