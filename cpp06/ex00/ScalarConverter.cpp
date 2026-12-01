@@ -4,7 +4,6 @@
 #include <climits>
 #include <cfloat>
 #include <cstdlib>
-#include <cerrno>
 #include <iomanip>
 #include <cmath>
 #include <limits>
@@ -70,7 +69,9 @@ static bool isIntLiteral(const std::string& literal)
 static bool hasOneDot(const std::string& literal, bool endsWithF)
 {
 	size_t len = literal.length();
-	size_t lastIndex = endsWithF ? len - 2 : len - 1;
+	size_t lastIndex = len - 1;
+	if (endsWithF)
+		lastIndex = len - 2;
 
 	size_t dotCount = 0;
 	size_t dotPos = std::string::npos;
@@ -216,7 +217,7 @@ void ScalarConverter::convert(const std::string& literal)
 			std::cout << "double: " << sign << "inf" << std::endl;
 			break;
 		}
-
+		
 		case CHAR:
 		{
 			char c = literal[0];
@@ -232,33 +233,14 @@ void ScalarConverter::convert(const std::string& literal)
 
 		case INT:
 		{
-			char* end;
-			errno = 0;
-			long x = std::strtol(literal.c_str(), &end, 10);
-			if (*end != '\0')
-			{
-				printImpossible();
-				break;
-			}
-
-			bool intOverflow = (errno == ERANGE || x > INT_MAX || x < INT_MIN);
-			double value = std::strtod(literal.c_str(), &end);
-			if (*end != '\0')
-			{
-				printImpossible();
-				break;
-			}
-
+			// isIntLiteral sadece [+-]rakam geçirir; double tüm int aralığını kayıpsız tutar
+			double value = std::strtod(literal.c_str(), NULL);
 			printChar(value);
-			if (intOverflow)
-				std::cout << "int: impossible" << std::endl;
-			else
-				std::cout << "int: " << static_cast<int>(x) << std::endl;
+			printInt(value);
 			printFloat(value);
 			printDouble(value);
 			break;
 		}
-
 		case FLOAT:
 		{
 			char* end;
@@ -278,7 +260,6 @@ void ScalarConverter::convert(const std::string& literal)
 			printDouble(value);
 			break;
 		}
-
 		case DOUBLE:
 		{
 			char* end;

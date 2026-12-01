@@ -43,7 +43,6 @@ void identify(Base &p)
 
 		A &a = dynamic_cast<A&>(p);
 		(void)a;
-
 		std::cout << "A" << std::endl;
 
 	} 
