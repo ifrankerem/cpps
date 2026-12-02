@@ -48,7 +48,6 @@ int main(void)
 	std::cout << "----------" << std::endl;
 	iter(constNums, 3, print<int>);
 	std::cout << std::endl;
-	// iter(constNums, 3, addOne);
 
 	std::cout << "----------" << std::endl;
 	iter(nums, 5, print<const int>);
