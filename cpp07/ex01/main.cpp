@@ -76,7 +76,14 @@ int main(void)
 
 	std::cout << "=== 8. uzunluk 0 ===" << std::endl;
 	iter(nums, 0, print<int>);
-	std::cout << std::endl << "beklenen: (ustteki satir bos)" << std::endl;
+	std::cout << std::endl << "beklenen: (ustteki satir bos)" << std::endl << std::endl;
+
+	std::cout << "=== 9. instantiate edilmemis template (print, <int> yok) ===" << std::endl;
+	// eval sheet testi: T diziden cikarilmali, print<T> secilmeli
+	iter(nums, 5, print);
+	std::cout << std::endl;
+	iter(constNums, 3, print);
+	std::cout << std::endl << "beklenen: 4 6 8 10 12 / 10 20 30" << std::endl;
 
 	return 0;
 }
