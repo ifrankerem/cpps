@@ -44,7 +44,7 @@ T& Array<T>::operator[](unsigned int i)
 }
 
 template <typename T>
-const T& Array<T>::operator[](unsigned int i) const //const version read-only
+const T& Array<T>::operator[](unsigned int i) const
 {
 	if(i >= this->_size)
 		throw std::out_of_range("Out of bounds!");
