@@ -6,9 +6,6 @@
 
 #define MAX_VAL 750
 
-// ---------- yardimcilar ----------
-
-// Diziyi const referansla alir: size() ve operator[] const nesnede calismali.
 template <typename T>
 void printArray(std::string const& name, Array<T> const& arr)
 {
@@ -18,61 +15,55 @@ void printArray(std::string const& name, Array<T> const& arr)
 	std::cout << std::endl;
 }
 
-// Sinir disi bir indekse yazmayi dener: exception atilmali.
 template <typename T>
 void tryAccess(std::string const& label, Array<T>& arr, int idx)
 {
 	try
 	{
 		arr[idx] = T();
-		std::cout << "  BASARISIZ: " << label << " exception atmadi!" << std::endl;
+		std::cout << "KO: " << label << " no exception" << std::endl;
 	}
 	catch (std::exception const& e)
 	{
-		std::cout << "  OK: " << label << " -> " << e.what() << std::endl;
+		std::cout << "OK: " << label << " -> " << e.what() << std::endl;
 	}
 }
 
-static void title(std::string const& t)
+static void separator()
 {
-	std::cout << std::endl << "=== " << t << " ===" << std::endl;
+	std::cout << "----------" << std::endl;
 }
-
-// ---------- testler ----------
 
 int main(void)
 {
-	title("1. Default constructor: bos dizi");
+	separator();
 	{
 		Array<int> empty;
-		std::cout << "size: " << empty.size() << "  (beklenen: 0)" << std::endl;
+		std::cout << "size: " << empty.size() << std::endl;
 		tryAccess("empty[0]", empty, 0);
 	}
 
-	title("2. Array(n): n eleman, default deger");
+	separator();
 	{
 		Array<int> nums(5);
 		printArray("nums", nums);
-		std::cout << "beklenen: 5 tane [0]" << std::endl;
 
 		Array<std::string> strs(3);
 		printArray("strs", strs);
-		std::cout << "beklenen: 3 tane bos []" << std::endl;
 
 		Array<int> zero(0);
-		std::cout << "zero size: " << zero.size() << "  (beklenen: 0)" << std::endl;
+		std::cout << "zero size: " << zero.size() << std::endl;
 	}
 
-	title("3. operator[] ile yazma ve okuma");
+	separator();
 	{
 		Array<int> nums(5);
 		for (unsigned int i = 0; i < nums.size(); i++)
 			nums[i] = i * 10;
 		printArray("nums", nums);
-		std::cout << "beklenen: [0][10][20][30][40]" << std::endl;
 	}
 
-	title("4. Copy constructor: derin kopya");
+	separator();
 	{
 		Array<int> original(3);
 		original[0] = 1;
@@ -85,10 +76,9 @@ int main(void)
 
 		printArray("original", original);
 		printArray("copy    ", copy);
-		std::cout << "beklenen: original [1][2][77], copy [99][2][3]" << std::endl;
 	}
 
-	title("5. Assignment operator: derin kopya + boyut degisimi");
+	separator();
 	{
 		Array<int> small(2);
 		Array<int> big(5);
@@ -99,21 +89,18 @@ int main(void)
 		small[0] = 42;
 		printArray("big  ", big);
 		printArray("small", small);
-		std::cout << "beklenen: big [1][2][3][4][5], small [42][2][3][4][5]" << std::endl;
 
 		Array<int> tiny(1);
 		tiny[0] = 8;
 		big = tiny;
 		printArray("big  ", big);
-		std::cout << "beklenen: big (size 1) [8]" << std::endl;
 
 		Array<int> empty;
 		big = empty;
 		printArray("big  ", big);
-		std::cout << "beklenen: big (size 0)" << std::endl;
 	}
 
-	title("6. Self-assignment: a = a");
+	separator();
 	{
 		Array<int> a(3);
 		a[0] = 5;
@@ -123,19 +110,17 @@ int main(void)
 		Array<int>& sameA = a;
 		a = sameA;
 		printArray("a", a);
-		std::cout << "beklenen: [5][6][7]" << std::endl;
 	}
 
-	title("7. Sinir disi erisim: exception");
+	separator();
 	{
 		Array<int> nums(3);
-		tryAccess("nums[3]   (size'a esit)", nums, 3);
+		tryAccess("nums[3]  ", nums, 3);
 		tryAccess("nums[100]", nums, 100);
 		tryAccess("nums[-1] ", nums, -1);
-		std::cout << "beklenen: hepsi OK" << std::endl;
 	}
 
-	title("8. const Array: sadece okuma");
+	separator();
 	{
 		Array<int> nums(3);
 		nums[0] = 4;
@@ -143,50 +128,47 @@ int main(void)
 		nums[2] = 0;
 
 		Array<int> const& constRef = nums;
-		std::cout << "constRef[1]     = " << constRef[1] << "  (beklenen: 2)" << std::endl;
-		std::cout << "constRef.size() = " << constRef.size() << "  (beklenen: 3)" << std::endl;
+		std::cout << "constRef[1]     = " << constRef[1] << std::endl;
+		std::cout << "constRef.size() = " << constRef.size() << std::endl;
 		try
 		{
 			std::cout << constRef[5] << std::endl;
-			std::cout << "  BASARISIZ: constRef[5] exception atmadi!" << std::endl;
+			std::cout << "KO: constRef[5] no exception" << std::endl;
 		}
 		catch (std::exception const& e)
 		{
-			std::cout << "  OK: constRef[5] -> " << e.what() << std::endl;
+			std::cout << "OK: constRef[5] -> " << e.what() << std::endl;
 		}
-		// Asagidaki satir DERLENMEMELI: const diziye yazmaya calisiyor.
-		// Yorumu kaldirip dene, derleyici reddetmeli.
 		// constRef[0] = 1;
 	}
 
-	title("9. std::string ile");
+	separator();
 	{
 		Array<std::string> words(3);
-		words[0] = "merhaba";
+		words[0] = "hello";
 		words[1] = "42";
-		words[2] = "istanbul";
+		words[2] = "world";
 
 		Array<std::string> copy = words;
-		copy[1] = "kopya";
+		copy[1] = "copy";
 		printArray("words", words);
 		printArray("copy ", copy);
-		std::cout << "beklenen: words [merhaba][42][istanbul], copy [merhaba][kopya][istanbul]" << std::endl;
 	}
 
-	title("10. Ic ice: Array<Array<int> >");
+	separator();
 	{
 		Array<Array<int> > grid(2);
 		grid[0] = Array<int>(2);
 		grid[1] = Array<int>(3);
 		grid[1][2] = 9;
 
-		std::cout << "grid.size()    = " << grid.size() << "  (beklenen: 2)" << std::endl;
-		std::cout << "grid[0].size() = " << grid[0].size() << "  (beklenen: 2)" << std::endl;
-		std::cout << "grid[1].size() = " << grid[1].size() << "  (beklenen: 3)" << std::endl;
-		std::cout << "grid[1][2]     = " << grid[1][2] << "  (beklenen: 9)" << std::endl;
+		std::cout << "grid.size()    = " << grid.size() << std::endl;
+		std::cout << "grid[0].size() = " << grid[0].size() << std::endl;
+		std::cout << "grid[1].size() = " << grid[1].size() << std::endl;
+		std::cout << "grid[1][2]     = " << grid[1][2] << std::endl;
 	}
 
-	title("11. Subject testi: 750 rastgele sayi");
+	separator();
 	{
 		Array<int> numbers(MAX_VAL);
 		int* mirror = new int[MAX_VAL];
@@ -207,10 +189,9 @@ int main(void)
 			if (mirror[i] != numbers[i])
 				same = false;
 		}
-		std::cout << (same ? "OK: degerler korundu" : "BASARISIZ: degerler bozuldu") << std::endl;
+		std::cout << (same ? "OK" : "KO") << std::endl;
 		delete[] mirror;
 	}
 
-	std::cout << std::endl;
 	return 0;
 }
