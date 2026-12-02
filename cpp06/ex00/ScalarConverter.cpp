@@ -245,9 +245,7 @@ void ScalarConverter::convert(const std::string& literal)
 		}
 		case FLOAT:
 		{
-			// isFloatLiteral formatı doğruladı; strtod sondaki 'f'de durur
 			double d = std::strtod(literal.c_str(), NULL);
-			// float aralığı dışındaki bir double'ı float'a cast etmek UB; o durumda printFloat "impossible" basar
 			double value = d;
 			if (d >= -FLT_MAX && d <= FLT_MAX)
 				value = static_cast<double>(static_cast<float>(d));
