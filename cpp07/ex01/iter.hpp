@@ -18,7 +18,4 @@ void iter(const T arr[],const size_t size, void (*func)(const T&))
 		func(arr[i]);
 }
 
-//there is second path of doing this u can overlaod 2 functions for const and non-const with same template typename T
-
-
 #endif 

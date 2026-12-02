@@ -26,7 +26,6 @@ Array<T>& Array<T>::operator=(const Array& other)
 	if (this != &other)
 	{
 		T *arr2 = new T[other._size];
-		//deep copy
 		for(size_t i = 0; i < other._size; i++)
 			arr2[i] = other._arr[i];
 		delete [] (_arr);
