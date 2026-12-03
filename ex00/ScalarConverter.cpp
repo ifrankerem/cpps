@@ -5,8 +5,6 @@
 #include <cfloat>
 #include <cstdlib>
 #include <iomanip>
-#include <cmath>
-#include <limits>
 
 enum e_type
 {
@@ -18,17 +16,6 @@ enum e_type
 	PSEUDO_INF,
 	INVALID
 };
-
-static void printReal(double value, int digits)
-{
-	if (value == std::floor(value))
-		std::cout << std::fixed << std::setprecision(1) << value;
-	else
-	{
-		std::cout.unsetf(std::ios::fixed);
-		std::cout << std::setprecision(digits) << value;
-	}
-}
 
 ScalarConverter::ScalarConverter() {}
 
@@ -65,17 +52,12 @@ static bool isIntLiteral(const std::string& literal)
 	return true;
 }
 
-static bool hasOneDot(const std::string& literal, bool endsWithF)
+static bool hasOneDot(const std::string& literal)
 {
-	size_t len = literal.length();
-	size_t lastIndex = len - 1;
-	if (endsWithF)
-		lastIndex = len - 2;
-
 	size_t dotCount = 0;
 	size_t dotPos = std::string::npos;
 
-	for (size_t i = 0; i < len; ++i)
+	for (size_t i = 0; i < literal.length(); ++i)
 	{
 		if (literal[i] == '.')
 		{
@@ -86,28 +68,8 @@ static bool hasOneDot(const std::string& literal, bool endsWithF)
 
 	if (dotCount != 1)
 		return false;
-	if (dotPos == 0 || dotPos >= lastIndex)
+	if (dotPos == 0 || dotPos >= literal.length() - 1)
 		return false;
-	return true;
-}
-
-static bool isFloatLiteral(const std::string& literal)
-{
-	if (literal.empty() || literal[literal.length() - 1] != 'f')
-		return false;
-	if (literal.find('f') != literal.length() - 1)
-		return false;
-	if (!hasOneDot(literal, true))
-		return false;
-
-	for (size_t i = 0; i < literal.length() - 1; ++i)
-	{
-		char c = literal[i];
-		if (!isdigit(c) && c != '+' && c != '-' && c != '.')
-			return false;
-		if ((c == '+' || c == '-') && i != 0)
-			return false;
-	}
 	return true;
 }
 
@@ -115,7 +77,7 @@ static bool isDoubleLiteral(const std::string& literal)
 {
 	if (literal.empty())
 		return false;
-	if (!hasOneDot(literal, false))
+	if (!hasOneDot(literal))
 		return false;
 
 	for (size_t i = 0; i < literal.length(); ++i)
@@ -127,6 +89,13 @@ static bool isDoubleLiteral(const std::string& literal)
 			return false;
 	}
 	return true;
+}
+
+static bool isFloatLiteral(const std::string& literal)
+{
+	if (literal.empty() || literal[literal.length() - 1] != 'f')
+		return false;
+	return isDoubleLiteral(literal.substr(0, literal.length() - 1));
 }
 
 static e_type detectType(const std::string& literal)
@@ -172,18 +141,12 @@ static void printFloat(double value)
 	if (value < -FLT_MAX || value > FLT_MAX)
 		std::cout << "float: impossible" << std::endl;
 	else
-	{
-		std::cout << "float: ";
-		printReal(static_cast<float>(value), std::numeric_limits<float>::digits10);
-		std::cout << "f" << std::endl;
-	}
+		std::cout << "float: " << std::fixed << std::setprecision(1) << static_cast<float>(value) << "f" << std::endl;
 }
 
 static void printDouble(double value)
 {
-	std::cout << "double: ";
-	printReal(value, std::numeric_limits<double>::digits10);
-	std::cout << std::endl;
+	std::cout << "double: " << std::fixed << std::setprecision(1) << value << std::endl;
 }
 
 static void printImpossible()
@@ -208,19 +171,12 @@ void ScalarConverter::convert(const std::string& literal)
 			break;
 
 		case PSEUDO_INF:
-		{
-			std::string sign;
-			if (literal[0] == '-')
-				sign = "-";
-			else
-				sign = "+";
 			std::cout << "char: impossible" << std::endl;
 			std::cout << "int: impossible" << std::endl;
-			std::cout << "float: " << sign << "inff" << std::endl;
-			std::cout << "double: " << sign << "inf" << std::endl;
+			std::cout << "float: " << literal[0] << "inff" << std::endl;
+			std::cout << "double: " << literal[0] << "inf" << std::endl;
 			break;
-		}
-		
+
 		case CHAR:
 		{
 			char c = literal[0];
