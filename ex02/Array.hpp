@@ -12,7 +12,7 @@ private:
 
 public:
     Array();
-    explicit Array(const unsigned int &n);
+    explicit Array(unsigned int n);
     Array(const Array& other);
     Array& operator=(const Array& other);
     T& operator[](unsigned int i);
