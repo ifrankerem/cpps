@@ -55,8 +55,6 @@ int main(void)
 	small[0] = 42;
 	printArray("big  ", big);
 	printArray("small", small);
-	small = small;
-	printArray("small", small);
 
 	std::cout << "----------" << std::endl;
 	tryAccess(nums, 5);
