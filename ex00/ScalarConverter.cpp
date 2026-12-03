@@ -102,7 +102,8 @@ static e_type detectType(const std::string& literal)
 {
 	if (literal == "nan" || literal == "nanf")
 		return PSEUDO_NAN;
-	if (literal == "+inf" || literal == "+inff"
+	if (literal == "inf" || literal == "inff"
+		|| literal == "+inf" || literal == "+inff"
 		|| literal == "-inf" || literal == "-inff")
 		return PSEUDO_INF;
 	if (literal.length() == 1 && !isdigit(literal[0]))
@@ -173,8 +174,16 @@ void ScalarConverter::convert(const std::string& literal)
 		case PSEUDO_INF:
 			std::cout << "char: impossible" << std::endl;
 			std::cout << "int: impossible" << std::endl;
-			std::cout << "float: " << literal[0] << "inff" << std::endl;
-			std::cout << "double: " << literal[0] << "inf" << std::endl;
+			if (literal[0] == '-')
+			{
+				std::cout << "float: -inff" << std::endl;
+				std::cout << "double: -inf" << std::endl;
+			}
+			else
+			{
+				std::cout << "float: +inff" << std::endl;
+				std::cout << "double: +inf" << std::endl;
+			}
 			break;
 
 		case CHAR:
