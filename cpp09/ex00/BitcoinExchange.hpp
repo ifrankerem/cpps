@@ -1,7 +1,6 @@
 #ifndef BITCOINEXCHANGE_HPP
 #define BITCOINEXCHANGE_HPP
 
-#include <exception>
 #include <map>
 #include <string>
 
@@ -21,14 +20,6 @@ public:
     BitcoinExchange& operator=(const BitcoinExchange& other);
     ~BitcoinExchange();
     void print_datas(const std::string& file_name);
-
-
-
-    class FileOpenException : public std::exception
-    {
-    public:
-        const char* what() const throw();
-    };
 };
 
 #endif

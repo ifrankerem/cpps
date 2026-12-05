@@ -49,13 +49,7 @@ BitcoinExchange::~BitcoinExchange()
 {
 }
 
-const char* BitcoinExchange::FileOpenException::what() const throw()
-{
-	return "Error: could not open file.";
-}
-
-bool BitcoinExchange::splitLine(const std::string& line, const std::string& sep,
-	std::string& left, std::string& right)
+bool BitcoinExchange::splitLine(const std::string& line, const std::string& sep,std::string& left, std::string& right)
 {
 	std::string::size_type pos = line.find(sep);
 	if (pos == std::string::npos)
@@ -110,7 +104,7 @@ void BitcoinExchange::print_datas(const std::string& file_name)
 {
 	std::ifstream input_txt(file_name.c_str());
 	if(!input_txt.is_open())
-		throw FileOpenException();
+		throw std::runtime_error("Error: could not open file.");
 	std::string line;
 	int i = 0;
 	while(std::getline(input_txt,line))
