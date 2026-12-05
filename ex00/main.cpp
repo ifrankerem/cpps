@@ -14,8 +14,7 @@ int main()
 	try
 	{
 		std::cout << "found " << *easyfind(v, 15) << std::endl;
-		std::cout << "first 8 at index "
-			<< std::distance(v.begin(), easyfind(v, 8)) << std::endl;
+		std::cout << "first 8 at index " << std::distance(v.begin(), easyfind(v, 8)) << std::endl;
 		std::cout << *easyfind(v, 99) << std::endl;
 	}
 	catch (const std::exception &e)

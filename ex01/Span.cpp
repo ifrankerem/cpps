@@ -13,8 +13,7 @@ Span::Span(const unsigned int &n) : _capacity(n)
 	this->_container.reserve(n);
 }
 
-Span::Span(const Span& other) : _capacity(other._capacity),
-	_container(other._container)
+Span::Span(const Span& other) : _capacity(other._capacity), _container(other._container)
 {
 }
 
@@ -43,8 +42,7 @@ long Span::shortestSpan() const
 {
 	if (this->_container.size() <= 1)
 		throw std::length_error("Not enough numbers to find a span");
-	std::vector<long> sorted(this->_container.begin(),
-		this->_container.end());
+	std::vector<long> sorted(this->_container.begin(), this->_container.end());
 	std::sort(sorted.begin(), sorted.end());
 	std::adjacent_difference(sorted.begin(), sorted.end(), sorted.begin());
 	return *std::min_element(sorted.begin() + 1, sorted.end());

@@ -55,8 +55,7 @@ int main()
 	if (empty.begin() == empty.end())
 		std::cout << "begin == end" << std::endl;
 
-	std::cout << "\nCOPY (changing the copy must not change the original)"
-		<< std::endl;
+	std::cout << "\nCOPY (changing the copy must not change the original)" << std::endl;
 	MutantStack<int> copy(mstack);
 	*copy.begin() = 42;
 	std::cout << "original first: " << *mstack.begin() << std::endl;
@@ -66,17 +65,13 @@ int main()
 	MutantStack<int> assigned;
 	assigned.push(1);
 	assigned = mstack;
-	std::cout << "size: " << assigned.size() << ", top: " << assigned.top()
-		<< std::endl;
+	std::cout << "size: " << assigned.size() << ", top: " << assigned.top() << std::endl;
 	assigned.push(42);
-	std::cout << "after assigned.push(42): assigned size "
-		<< assigned.size() << ", original size " << mstack.size()
-		<< std::endl;
+	std::cout << "after assigned.push(42): assigned size " << assigned.size() << ", original size " << mstack.size() << std::endl;
 
 	std::cout << "\nCONST ITERATOR" << std::endl;
 	const MutantStack<int> &cref = mstack;
-	MutantStack<int>::const_iterator cit;
-	for (cit = cref.begin(); cit != cref.end(); ++cit)
+	for (MutantStack<int>::const_iterator cit = cref.begin(); cit != cref.end(); ++cit)
 		std::cout << *cit << " ";
 	std::cout << std::endl;
 

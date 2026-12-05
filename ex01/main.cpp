@@ -50,10 +50,8 @@ int main()
 		v.push_back(i * 3);
 	Span big(10000);
 	big.addRange(v.begin(), v.end());
-	std::cout << "shortest: " << big.shortestSpan() << " (expected 3)"
-		<< std::endl;
-	std::cout << "longest:  " << big.longestSpan() << " (expected 29997)"
-		<< std::endl;
+	std::cout << "shortest: " << big.shortestSpan() << " (expected 3)" << std::endl;
+	std::cout << "longest:  " << big.longestSpan() << " (expected 29997)" << std::endl;
 
 	std::cout << "\naddRange OVER CAPACITY" << std::endl;
 	Span small(5);
