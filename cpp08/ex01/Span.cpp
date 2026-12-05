@@ -58,7 +58,5 @@ long Span::longestSpan() const
 		throw std::length_error("Not enough numbers to find a span");
 	std::vector<int>::const_iterator it_max = std::max_element(_container.begin(), _container.end());
 	std::vector<int>::const_iterator it_min = std::min_element(_container.begin(), _container.end());
-	long max = *it_max;
-	long min = *it_min;
-	return (max - min);
+	return static_cast<long>(*it_max) - static_cast<long>(*it_min);
 }
