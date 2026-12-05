@@ -1,0 +1,23 @@
+#ifndef BITCOINEXCHANGE_HPP
+#define BITCOINEXCHANGE_HPP
+
+#include <map>
+#include <string>
+
+class BitcoinExchange
+{
+private:
+	std::map<std::string, double> _database;
+	static bool splitLine(const std::string& line, const std::string& sep, std::string& left, std::string& right);
+	static bool isValidDate(const std::string& date);
+	static bool toDouble(const std::string& str, double& out);
+
+public:
+	BitcoinExchange();
+	BitcoinExchange(const BitcoinExchange& other);
+	BitcoinExchange& operator=(const BitcoinExchange& other);
+	~BitcoinExchange();
+	void print_datas(const std::string& file_name);
+};
+
+#endif
