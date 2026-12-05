@@ -66,6 +66,10 @@ int main()
 	assigned.push(1);
 	assigned = mstack;
 	std::cout << "size: " << assigned.size() << ", top: " << assigned.top() << std::endl;
+	assigned.push(42);
+	std::cout << "after assigned.push(42): assigned size "
+		<< assigned.size() << ", original size " << mstack.size()
+		<< std::endl;
 
 	std::cout << "\nCONST ITERATOR" << std::endl;
 	const MutantStack<int> &cref = mstack;
