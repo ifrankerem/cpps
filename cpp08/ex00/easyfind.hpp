@@ -10,7 +10,7 @@ typename T::iterator easyfind(T& container, const int &i)
 {
 	typename T::iterator it = std::find(container.begin(),container.end(),i);
 	if(it == container.end())
-		throw std::invalid_argument("Value not found in container");
+		throw std::runtime_error("Value not found in container");
 	return it;
 }
 
@@ -19,7 +19,7 @@ typename T::const_iterator easyfind(const T& container, const int &i)
 {
 	typename T::const_iterator it = std::find(container.begin(),container.end(),i);
 	if(it == container.end())
-		throw std::invalid_argument("Value not found in container");
+		throw std::runtime_error("Value not found in container");
 	return it;
 }
 

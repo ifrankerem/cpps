@@ -4,33 +4,26 @@
 #include <deque>
 #include <stack>
 
-
-template<typename T, typename container_type = std::deque<T> >
-
-
-class MutantStack : public std::stack<T,container_type>
+template<typename T, typename Container = std::deque<T> >
+class MutantStack : public std::stack<T, Container>
 {
-private:
-	
 public:
-	
- 	typedef typename container_type::iterator iterator;
- 	typedef typename container_type::const_iterator const_iterator;
- 	typedef typename container_type::reverse_iterator reverse_iterator;
- 	typedef typename container_type::const_reverse_iterator const_reverse_iterator;
-  
+	typedef typename Container::iterator iterator;
+	typedef typename Container::const_iterator const_iterator;
+	typedef typename Container::reverse_iterator reverse_iterator;
+	typedef typename Container::const_reverse_iterator const_reverse_iterator;
 
     MutantStack()
     {}
-    MutantStack(const MutantStack& other) : std::stack<T,container_type>(other)
+    MutantStack(const MutantStack& other) : std::stack<T, Container>(other)
     {}
     MutantStack& operator=(const MutantStack& other)
     {
   		if(this != &other)
-    		std::stack<T,container_type>::operator=(other);
+    		std::stack<T, Container>::operator=(other);
     	return(*this);
     }
-    ~MutantStack()    //there is no value for MutantStack so base class destructor can called no problem
+    ~MutantStack()
     {}
 
     iterator begin()

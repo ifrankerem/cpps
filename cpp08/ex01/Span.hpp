@@ -1,6 +1,7 @@
 #ifndef SPAN_HPP
 #define SPAN_HPP
 
+#include <cstddef>
 #include <iterator>
 #include <vector>
 #include <stdexcept>
@@ -24,7 +25,7 @@ public:
 	template<typename T>
 	void addRange(T begin, T end)
 	{
-		unsigned int x = std::distance(begin, end);
+		size_t x = static_cast<size_t>(std::distance(begin, end));
 		if (this->_capacity < x + this->_container.size())
 			throw std::length_error("You reached the capacity!");
 		this->_container.insert(this->_container.end(), begin, end);

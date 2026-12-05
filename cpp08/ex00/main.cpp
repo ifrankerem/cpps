@@ -12,8 +12,7 @@ void test(T &container, int value, const std::string &name)
 	try
 	{
 		typename T::iterator it = easyfind(container, value);
-		std::cout << "found " << *it << " at index "
-				  << std::distance(container.begin(), it) << std::endl;
+		std::cout << "found " << *it << " at index " << std::distance(container.begin(), it) << std::endl;
 	}
 	catch (const std::exception &e)
 	{
