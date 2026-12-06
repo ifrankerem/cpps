@@ -119,7 +119,7 @@ void BitcoinExchange::print_datas(const std::string& file_name)
 				double out;
 				if(toDouble(right, out))
 				{
-					if(out < 0)
+					if(out < 0 || right[0] == '-')
 						std::cout << "Error: not a positive number." << std::endl;
 					else if(out > 1000)
 						std::cout << "Error: too large a number." << std::endl;
