@@ -1,8 +1,10 @@
 #include "PmergeMe.hpp"
+#include <algorithm>
 #include <climits>
 #include <ctime>
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 
 PmergeMe::PmergeMe()
 {
@@ -63,220 +65,150 @@ void PmergeMe::printSortedVector()
 	{
 		if (i != 0)
 			std::cout << " ";
-		std::cout << sorted_vector[i].at(0);
+		std::cout << sorted_vector[i];
 	}
 }
 
-static void sort_vect(std::vector<std::vector<int> >& groups)
+static void sort_vect(std::vector<int>& v)
 {
-	if (groups.size() <= 1)
+	if (v.size() <= 1)
 		return;
 
-	std::vector<int> remainer;
-	std::vector<std::vector<int> > bigger;
-	for (size_t i = 0; i < groups.size() - 1; i = i + 2)
+	std::vector<std::pair<int, int> > pairs;
+	for (size_t i = 0; i + 1 < v.size(); i += 2)
 	{
-		std::vector<int> push;
-		if (groups[i + 1].back() > groups[i].back())
-		{
-			for (size_t j = 0; j < groups[i].size(); j++)
-				push.push_back(groups[i].at(j));
-			for (size_t j = 0; j < groups[i + 1].size(); j++)
-				push.push_back(groups[i + 1].at(j));
-		}
+		if (v[i] < v[i + 1])
+			pairs.push_back(std::make_pair(v[i + 1], v[i]));
 		else
-		{
-			for (size_t j = 0; j < groups[i].size(); j++)
-				push.push_back(groups[i + 1].at(j));
-			for (size_t j = 0; j < groups[i + 1].size(); j++)
-				push.push_back(groups[i].at(j));
-		}
-		bigger.push_back(push);
+			pairs.push_back(std::make_pair(v[i], v[i + 1]));
 	}
 
-	if (groups.size() % 2 == 1)
-		remainer = groups[groups.size() - 1];
+	std::vector<int> bigger;
+	for (size_t i = 0; i < pairs.size(); i++)
+		bigger.push_back(pairs[i].first);
 
 	sort_vect(bigger);
 
-	std::vector<std::vector<int> > pending;
-	std::vector<std::vector<int> > main;
+	std::vector<int> pending;
 	for (size_t i = 0; i < bigger.size(); i++)
 	{
-		std::vector<int> a;
-		std::vector<int> b;
-		for (size_t j = 0; j < bigger[i].size(); j++)
-		{
-			if (j < bigger[i].size() / 2)
-				b.push_back(bigger[i].at(j));
-			else
-				a.push_back(bigger[i].at(j));
-		}
-		pending.push_back(b);
-		main.push_back(a);
+		size_t j = 0;
+		while (pairs[j].first != bigger[i])
+			j++;
+		pending.push_back(pairs[j].second);
+		pairs.erase(pairs.begin() + j);
 	}
+	if (v.size() % 2 == 1)
+		pending.push_back(v.back());
 
+	std::vector<int> main(bigger);
 	main.insert(main.begin(), pending[0]);
-	if (!remainer.empty())
-		pending.push_back(remainer);
+
 	std::vector<size_t> pos;
 	for (size_t i = 0; i < pending.size(); i++)
 		pos.push_back(i + 1);
+
 	size_t low_border = 1;
 	size_t high_border = 3;
 	while (low_border < pending.size())
 	{
-		size_t start = high_border;
-		if (high_border > pending.size())
-			start = pending.size();
+		size_t start = std::min(high_border, pending.size());
 		for (size_t i = start; i > low_border; i--)
 		{
-			size_t left = 0;
-			size_t right = pos[i - 1];
-			while (left < right)
-			{
-				size_t mid = (left + right) / 2;
-				if (main[mid].back() < pending[i - 1].back())
-					left = mid + 1;
-				else
-					right = mid;
-			}
-			main.insert(main.begin() + left, pending[i - 1]);
-			for (size_t k = 0; k < pending.size(); k++)
-			{
+			std::vector<int>::iterator it = std::lower_bound(main.begin(), main.begin() + pos[i - 1], pending[i - 1]);
+			size_t left = it - main.begin();
+			main.insert(it, pending[i - 1]);
+			for (size_t k = 0; k < pos.size(); k++)
 				if (pos[k] >= left)
-					pos[k] += 1;
-			}
+					pos[k]++;
 		}
 		size_t new_border = high_border + 2 * low_border;
 		low_border = high_border;
 		high_border = new_border;
 	}
-	groups = main;
+	v = main;
 }
 
 double PmergeMe::ft_vect()
 {
 	std::clock_t start = std::clock();
 
-	std::vector<std::vector<int> > group;
-	for (size_t i = 0; i < _input.size(); i++)
-	{
-		std::vector<int> push;
-		push.push_back(_input.at(i));
-		group.push_back(push);
-	}
-
-	sort_vect(group);
-	sorted_vector = group;
+	std::vector<int> numbers(_input.begin(), _input.end());
+	sort_vect(numbers);
+	sorted_vector = numbers;
 
 	std::clock_t end = std::clock();
 	double us = static_cast<double>(end - start) * 1000000.0 / CLOCKS_PER_SEC;
 	return us;
 }
 
-static void sort_q(std::deque<std::deque<int> >& groups)
+static void sort_q(std::deque<int>& v)
 {
-	if (groups.size() <= 1)
+	if (v.size() <= 1)
 		return;
 
-	std::deque<int> remainer;
-	std::deque<std::deque<int> > bigger;
-	for (size_t i = 0; i < groups.size() - 1; i = i + 2)
+	std::deque<std::pair<int, int> > pairs;
+	for (size_t i = 0; i + 1 < v.size(); i += 2)
 	{
-		std::deque<int> push;
-		if (groups[i + 1].back() > groups[i].back())
-		{
-			for (size_t j = 0; j < groups[i].size(); j++)
-				push.push_back(groups[i].at(j));
-			for (size_t j = 0; j < groups[i + 1].size(); j++)
-				push.push_back(groups[i + 1].at(j));
-		}
+		if (v[i] < v[i + 1])
+			pairs.push_back(std::make_pair(v[i + 1], v[i]));
 		else
-		{
-			for (size_t j = 0; j < groups[i].size(); j++)
-				push.push_back(groups[i + 1].at(j));
-			for (size_t j = 0; j < groups[i + 1].size(); j++)
-				push.push_back(groups[i].at(j));
-		}
-		bigger.push_back(push);
+			pairs.push_back(std::make_pair(v[i], v[i + 1]));
 	}
 
-	if (groups.size() % 2 == 1)
-		remainer = groups[groups.size() - 1];
+	std::deque<int> bigger;
+	for (size_t i = 0; i < pairs.size(); i++)
+		bigger.push_back(pairs[i].first);
 
 	sort_q(bigger);
 
-	std::deque<std::deque<int> > pending;
-	std::deque<std::deque<int> > main;
+	std::deque<int> pending;
 	for (size_t i = 0; i < bigger.size(); i++)
 	{
-		std::deque<int> a;
-		std::deque<int> b;
-		for (size_t j = 0; j < bigger[i].size(); j++)
-		{
-			if (j < bigger[i].size() / 2)
-				b.push_back(bigger[i].at(j));
-			else
-				a.push_back(bigger[i].at(j));
-		}
-		pending.push_back(b);
-		main.push_back(a);
+		size_t j = 0;
+		while (pairs[j].first != bigger[i])
+			j++;
+		pending.push_back(pairs[j].second);
+		pairs.erase(pairs.begin() + j);
 	}
+	if (v.size() % 2 == 1)
+		pending.push_back(v.back());
 
+	std::deque<int> main(bigger);
 	main.insert(main.begin(), pending[0]);
-	if (!remainer.empty())
-		pending.push_back(remainer);
+
 	std::deque<size_t> pos;
 	for (size_t i = 0; i < pending.size(); i++)
 		pos.push_back(i + 1);
+
 	size_t low_border = 1;
 	size_t high_border = 3;
 	while (low_border < pending.size())
 	{
-		size_t start = high_border;
-		if (high_border > pending.size())
-			start = pending.size();
+		size_t start = std::min(high_border, pending.size());
 		for (size_t i = start; i > low_border; i--)
 		{
-			size_t left = 0;
-			size_t right = pos[i - 1];
-			while (left < right)
-			{
-				size_t mid = (left + right) / 2;
-				if (main[mid].back() < pending[i - 1].back())
-					left = mid + 1;
-				else
-					right = mid;
-			}
-			main.insert(main.begin() + left, pending[i - 1]);
-			for (size_t k = 0; k < pending.size(); k++)
-			{
+			std::deque<int>::iterator it = std::lower_bound(main.begin(), main.begin() + pos[i - 1], pending[i - 1]);
+			size_t left = it - main.begin();
+			main.insert(it, pending[i - 1]);
+			for (size_t k = 0; k < pos.size(); k++)
 				if (pos[k] >= left)
-					pos[k] += 1;
-			}
+					pos[k]++;
 		}
 		size_t new_border = high_border + 2 * low_border;
 		low_border = high_border;
 		high_border = new_border;
 	}
-	groups = main;
+	v = main;
 }
 
 double PmergeMe::ft_q()
 {
 	std::clock_t start = std::clock();
 
-	std::deque<std::deque<int> > group;
-	for (size_t i = 0; i < _input.size(); i++)
-	{
-		std::deque<int> push;
-		push.push_back(_input.at(i));
-		group.push_back(push);
-	}
-
-	sort_q(group);
-	sorted_deque = group;
+	std::deque<int> numbers(_input.begin(), _input.end());
+	sort_q(numbers);
+	sorted_deque = numbers;
 
 	std::clock_t end = std::clock();
 	double us = static_cast<double>(end - start) * 1000000.0 / CLOCKS_PER_SEC;

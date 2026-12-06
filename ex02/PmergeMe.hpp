@@ -8,8 +8,8 @@
 class PmergeMe
 {
 private:
-	std::vector<std::vector<int> > sorted_vector;
-	std::deque<std::deque<int> > sorted_deque;
+	std::vector<int> sorted_vector;
+	std::deque<int> sorted_deque;
 	std::vector<int> _input;
 
 public:
