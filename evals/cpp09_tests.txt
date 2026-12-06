@@ -1,0 +1,91 @@
+# cpp09 test komutları
+#
+# Kullanım (cpps/cpp09 klasöründen):
+#   Hepsini sırayla çalıştır, her komut çıktısından önce yazılır:
+#       bash -v ../evals/cpp09_tests.txt
+#   Ya da istediğin satırı kopyalayıp terminale yapıştır.
+#
+# Satır sonundaki "# ->" beklenen sonuçtur.
+
+############################ ex00: btc ############################
+cd ex00 && make -s re
+
+./btc                                   # -> Error: could not open file.
+./btc dosya_yok.txt                     # -> Error: could not open file.
+./btc input.txt                         # -> konudaki örnek çıktı + kenar durumlar
+
+# boş dosya: çökmemeli
+: > /tmp/btc_empty.txt; ./btc /tmp/btc_empty.txt
+
+# sadece başlık
+printf 'date | value\n' > /tmp/btc_header.txt; ./btc /tmp/btc_header.txt
+
+# hatalı satırlar: hepsi işlenmeli, program durmamalı
+printf 'date | value\n2011-01-03 | 3\n2001-42-42\n2012-01-11 | -1\n2012-01-11 | 2147483648\n2011-01-03 | abc\n2011-02-30 | 1\n2011-01-03 | 1000\n2011-01-03 | 1000.5\n2012-01-11 | 1\n' > /tmp/btc_err.txt; ./btc /tmp/btc_err.txt
+
+# DB'de olmayan tarih -> bir önceki tarih kullanılmalı (elle karşılaştır)
+printf 'date | value\n2011-01-04 | 1\n2011-01-05 | 1\n' > /tmp/btc_near.txt; ./btc /tmp/btc_near.txt
+grep -E '^2011-01-0[1-5]' data.csv     # kurlar: 01-03 hangi değerde?
+
+# DB'nin ilk tarihinden önce / son tarihinden sonra
+printf 'date | value\n2008-12-31 | 1\n2009-01-02 | 1\n2030-01-01 | 1\n' > /tmp/btc_edge.txt; ./btc /tmp/btc_edge.txt
+head -2 data.csv; tail -1 data.csv
+
+valgrind -q --leak-check=full ./btc input.txt > /dev/null   # -> hiçbir şey basmamalı
+cd ..
+
+############################ ex01: RPN ############################
+cd ex01 && make -s re
+
+./RPN "8 9 * 9 - 9 - 9 - 4 - 1 +"                    # -> 42
+./RPN "9 8 * 4 * 4 / 2 + 9 - 8 - 8 - 1 - 6 -"        # -> 42
+./RPN "1 2 * 2 / 2 + 5 * 6 - 1 3 * - 4 5 * * 8 /"    # -> 15
+./RPN "7 7 * 7 -"                                    # -> 42
+./RPN "1 2 * 2 / 2 * 2 4 - +"                        # -> 0
+./RPN "9 3 -"                                        # -> 6
+./RPN "7 2 /"                                        # -> 3
+./RPN "0 7 - 2 /"                                    # -> -3
+./RPN "1 2+"                                         # -> 3 (operatör yapışık serbest)
+
+./RPN "(1 + 1)"                                      # -> Error
+./RPN "1 +"                                          # -> Error
+./RPN "1 2"                                          # -> Error
+./RPN "4 0 /"                                        # -> Error
+./RPN "4 2 2 - /"                                    # -> Error
+./RPN "12 3 +"                                       # -> Error
+./RPN "1.5 2 +"                                      # -> Error
+./RPN ""                                             # -> Error
+./RPN                                                # -> Error
+./RPN "1 2 +" "3"                                    # -> Error
+./RPN "9 9 * 9 * 9 * 9 * 9 * 9 * 9 * 9 * 9 *"        # -> Error (int taşması)
+
+./RPN "1 +" 2>/dev/null; echo "exit=$?"              # -> boş satır, exit=1 (Error stderr'de)
+valgrind -q --leak-check=full ./RPN "3 4 + 2 *"      # -> 14, valgrind sessiz
+cd ..
+
+############################ ex02: PmergeMe ############################
+cd ex02 && make -s re
+
+./PmergeMe 3 5 9 7 4                    # -> After: 3 4 5 7 9
+./PmergeMe 8 3 5 1 7 2 6 4 9 10         # 10 sayı
+./PmergeMe 5 3 5 1 3 5 1                # tekrarlar
+./PmergeMe 42                           # tek eleman
+./PmergeMe 2147483647 1                 # INT_MAX
+
+# değerlendirme komutu (3000 sayı)
+./PmergeMe `shuf -i 1-1000 -n 3000 | tr "\n" " "` | tail -2
+
+# 3000 sayı sıralı mı? (After satırını kontrol eder)
+./PmergeMe `shuf -i 1-100000 -n 3000` | sed -n 2p | tr ' ' '\n' | tail -n +2 | sort -nc && echo SIRALI
+./PmergeMe `shuf -r -i 1-50 -n 3000` | sed -n 2p | tr ' ' '\n' | tail -n +2 | sort -nc && echo SIRALI
+
+./PmergeMe                              # -> Error
+./PmergeMe -1 2                         # -> Error
+./PmergeMe 0 1                          # -> Error
+./PmergeMe 1 a 3                        # -> Error
+./PmergeMe 2147483648                   # -> Error
+./PmergeMe "3 5"                        # -> Error
+
+./PmergeMe -1 2 2>/dev/null; echo "exit=$?"          # -> exit=1, stdout boş
+valgrind -q --leak-check=full ./PmergeMe `shuf -i 1-1000 -n 100` > /dev/null   # -> sessiz
+cd ..

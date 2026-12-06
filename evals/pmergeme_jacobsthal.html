@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>sort_vect Adım Adım</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: debugger gibi iki panel — solda senin kodun (aktif satır işaretli), sağda o anki değişkenler */
+:root {
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --ink: #16202c;
+  --muted: #5a6677;
+  --line: #d5dce6;
+  --accent: #2446c7;
+  --accent-soft: #e2e8fb;
+  --cmp: #a85a06;
+  --cmp-soft: #fbecd8;
+  --ok: #1d7448;
+  --ok-soft: #dcf1e5;
+  --dim: #b4bdca;
+  --code-bg: #f7f9fc;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e131a; --surface: #151c26; --ink: #e5eaf1; --muted: #93a0b3; --line: #283241;
+    --accent: #84a0ff; --accent-soft: #1c2847; --cmp: #f0a54d; --cmp-soft: #3a2a14;
+    --ok: #53c98d; --ok-soft: #14301f; --dim: #4a5566; --code-bg: #111821;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e131a; --surface: #151c26; --ink: #e5eaf1; --muted: #93a0b3; --line: #283241;
+  --accent: #84a0ff; --accent-soft: #1c2847; --cmp: #f0a54d; --cmp-soft: #3a2a14;
+  --ok: #53c98d; --ok-soft: #14301f; --dim: #4a5566; --code-bg: #111821;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.55 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1360px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: 1.9rem; line-height: 1.15; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-family: var(--font-body); font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+.lede { color: var(--muted); max-width: 72ch; }
+
+header.top { display: grid; gap: 8px; }
+
+/* controls */
+.controls {
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+}
+.controls label { font-size: 0.8rem; color: var(--muted); }
+.controls input[type=text] {
+  font: 500 0.95rem var(--font-mono); padding: 7px 10px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--code-bg); color: var(--ink); width: min(360px, 100%);
+}
+button {
+  font: 500 0.88rem var(--font-body); color: var(--ink); background: var(--code-bg);
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sep { width: 1px; height: 26px; background: var(--line); }
+.stepinfo { font: 500 0.85rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.slider { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.slider input { width: 100%; accent-color: var(--accent); }
+.err { color: var(--cmp); font-size: 0.85rem; }
+
+/* main grid */
+.grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+@media (max-width: 980px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.panel-head .meta { font: 0.78rem var(--font-mono); color: var(--muted); }
+
+/* code */
+.code { max-height: 78vh; overflow: auto; background: var(--code-bg); border-radius: 0 0 10px 10px; position: relative; }
+.code pre { margin: 0; padding: 8px 0; font: 0.8rem/1.6 var(--font-mono); min-width: max-content; }
+.ln { display: grid; grid-template-columns: 3.2em 1fr; padding-right: 16px; }
+.ln .n { color: var(--dim); text-align: right; padding-right: 1em; user-select: none; font-variant-numeric: tabular-nums; }
+.ln.cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.ln.cur .n { color: var(--accent); font-weight: 600; }
+.ln.cur.cmpline { background: var(--cmp-soft); box-shadow: inset 3px 0 0 var(--cmp); }
+.ln.cur.cmpline .n { color: var(--cmp); }
+.tok-k { color: var(--accent); }
+.tok-c { color: var(--muted); font-style: italic; }
+
+/* state */
+.state { padding: 14px; display: grid; gap: 16px; }
+.note {
+  border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 12px; border-radius: 0 8px 8px 0;
+  font-size: 0.95rem;
+}
+.note.cmp { border-left-color: var(--cmp); background: var(--cmp-soft); }
+.note.done { border-left-color: var(--ok); background: var(--ok-soft); }
+.note b { font-weight: 600; }
+.stack { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 0.78rem var(--font-mono); }
+.frame { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.frame.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.frame-arrow { color: var(--dim); }
+.counters { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 0.82rem var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.counters b { color: var(--ink); font-weight: 600; }
+.counters .c b { color: var(--cmp); }
+
+.var { display: grid; gap: 6px; min-width: 0; }
+.var-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.var-head .hint { font-size: 0.78rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px 6px; align-items: flex-start; }
+.empty { font: 0.8rem var(--font-mono); color: var(--dim); }
+.cell { display: grid; justify-items: center; gap: 2px; }
+.group {
+  display: inline-flex; gap: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+  font: 500 0.85rem var(--font-mono); background: var(--surface); font-variant-numeric: tabular-nums;
+}
+.group span { padding: 3px 6px; }
+.group span + span { border-left: 1px dashed var(--line); }
+.group span.key { font-weight: 600; color: var(--accent); background: var(--accent-soft); }
+.group span.half-b { color: var(--muted); }
+.idx { font: 0.68rem var(--font-mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.cell.inrange .group { border-color: var(--accent); }
+.cell.out .group { opacity: 0.38; }
+.cell.mid .group { outline: 2px solid var(--cmp); outline-offset: 1px; }
+.cell.mid .idx { color: var(--cmp); font-weight: 600; }
+.cell.new .group { outline: 2px solid var(--ok); outline-offset: 1px; }
+.cell.new .idx { color: var(--ok); font-weight: 600; }
+.cell.pair .group { outline: 2px solid var(--cmp); outline-offset: 1px; }
+.cell.cur .group { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cell.done .group { opacity: 0.42; }
+.cell.done .idx::after { content: " ✓"; color: var(--ok); }
+.bracket { font: 0.72rem var(--font-mono); color: var(--accent); }
+
+.borders { display: flex; flex-wrap: wrap; gap: 8px; font: 0.82rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.kv { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--code-bg); }
+.kv .k { color: var(--muted); }
+.kv.hot { border-color: var(--accent); }
+.order { display: flex; flex-wrap: wrap; gap: 4px; font: 0.8rem var(--font-mono); align-items: center; }
+.order .o { padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line); }
+.order .o.cur { border-color: var(--accent); color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.order .o.past { color: var(--dim); }
+.order .bar { color: var(--dim); padding: 0 2px; }
+
+table.pos { border-collapse: collapse; font: 0.8rem var(--font-mono); font-variant-numeric: tabular-nums; }
+table.pos th, table.pos td { border: 1px solid var(--line); padding: 3px 8px; text-align: center; }
+table.pos th { color: var(--muted); font-weight: 500; background: var(--code-bg); text-align: left; }
+table.pos td.chg { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+table.pos td.curk { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+
+.parents { display: grid; gap: 6px; }
+.parent-row { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+
+/* concepts */
+.concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.concept { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 6px; align-content: start; }
+.concept p { color: var(--muted); font-size: 0.9rem; }
+.concept code { color: var(--ink); }
+.ftable { overflow-x: auto; }
+.ftable table { border-collapse: collapse; font: 0.78rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.ftable td, .ftable th { border: 1px solid var(--line); padding: 2px 6px; text-align: center; }
+.ftable th { color: var(--muted); font-weight: 500; }
+.kbd { font: 0.75rem var(--font-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+@media (prefers-reduced-motion: no-preference) { .ln, .group { transition: background-color .15s, opacity .15s; } }
+/* tree: kara tahta görünümü, sol sütun aşağı (çiftle), sağ sütun yukarı (ekle) */
+.treebox {
+  --chalk-bg: #24292d; --chalk-ink: #eef0f2; --chalk-dim: #8b949c; --chalk-box: #1b1f22;
+  --chalk-y: #f0c43c; --chalk-g: #6fd08c; --chalk-line: #d8dcdf;
+  background: var(--chalk-bg); color: var(--chalk-ink); border-radius: 10px; border: 1px solid var(--line);
+  display: block; padding: 14px;
+}
+.treebox[open] { padding-bottom: 18px; }
+.treebox > summary { list-style: none; cursor: pointer; user-select: none; }
+.treebox > summary::-webkit-details-marker { display: none; }
+.treebox > summary h2::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--chalk-y); transition: transform .15s; }
+.treebox[open] > summary h2::before { transform: rotate(90deg); }
+.treebox > summary .toggle-hint { font: 0.78rem var(--font-mono); color: var(--chalk-dim); }
+.treebox > summary:focus-visible { outline: 2px solid var(--chalk-y); outline-offset: 4px; border-radius: 6px; }
+.treebody { display: grid; gap: 10px; margin-top: 10px; }
+.treebox .tree-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+.treebox h2 { color: var(--chalk-ink); }
+.treebox .tree-head p { color: var(--chalk-dim); font-size: 0.85rem; max-width: 80ch; }
+.tree-scroll { overflow-x: auto; }
+.tree { position: relative; display: grid; grid-template-columns: max-content max-content max-content; gap: 26px 34px; align-items: center; justify-content: center; min-width: max-content; padding: 6px 4px; }
+.tree svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.tcolhead { font: 600 1.35rem/1 "Caveat", var(--font-body); color: var(--chalk-y); text-align: center; }
+.tlabel { font: 600 1.2rem/1.1 "Caveat", var(--font-body); color: var(--chalk-dim); text-align: right; white-space: nowrap; }
+.trow { display: flex; gap: 10px; justify-content: center; align-items: center; padding: 6px 8px; border-radius: 10px; }
+.trow.active { background: rgba(240, 196, 60, 0.10); box-shadow: 0 0 0 1px rgba(240, 196, 60, 0.35); }
+.tlabel.active { color: var(--chalk-y); }
+.tpair { display: flex; gap: 3px; padding: 3px 7px; border-left: 2px solid var(--chalk-dim); border-right: 2px solid var(--chalk-dim); border-radius: 14px; }
+.tbox {
+  min-width: 34px; height: 34px; padding: 0 6px; display: grid; place-items: center; position: relative;
+  background: var(--chalk-box); border: 2px solid var(--chalk-y); border-radius: 6px;
+  font: 600 0.95rem var(--font-mono); color: var(--chalk-ink); font-variant-numeric: tabular-nums;
+}
+.tbox.small { border-color: rgba(240, 196, 60, 0.35); color: var(--chalk-dim); }
+.tbox.odd { border-style: dashed; border-color: var(--chalk-dim); color: var(--chalk-dim); }
+.tbox.ins { border-color: var(--chalk-g); color: var(--chalk-g); }
+.tbox .tb { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font: 500 0.62rem var(--font-mono); color: var(--chalk-g); white-space: nowrap; }
+table.pos.hist td { text-align: left; white-space: nowrap; }
+table.pos.hist td.hm span.hn { color: var(--ok); font-weight: 600; }
+table.pos.hist td.hm span.hc { color: var(--ok); font-weight: 600; background: var(--ok-soft); padding: 0 2px; border-radius: 3px; }
+table.pos.hist tr.last td { background: var(--accent-soft); }
+.ab { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; }
+.abcol { display: grid; justify-items: center; gap: 2px; padding: 4px 3px; border-radius: 8px; }
+.abcol.cur { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.abcol.done .abox.b { opacity: 0.45; }
+.abcol.done .alab:last-child { color: var(--ok); }
+.abox { min-width: 32px; padding: 3px 6px; text-align: center; border: 1.5px solid var(--line); border-radius: 6px; font: 600 0.85rem var(--font-mono); background: var(--surface); font-variant-numeric: tabular-nums; }
+.abox.a { border-color: var(--accent); color: var(--accent); }
+.abox.b { border-color: var(--cmp); color: var(--cmp); }
+.abox.odd { border-style: dashed; }
+.abox.none { border-style: dashed; color: var(--dim); font-weight: 400; }
+.abox.inr { background: var(--accent-soft); }
+.abox.partner { outline: 2px solid var(--accent); outline-offset: 2px; }
+.abrel { width: 2px; height: 18px; background: var(--dim); position: relative; }
+.abrel::after { content: "≥"; position: absolute; left: 6px; top: 1px; font: 0.68rem var(--font-mono); color: var(--muted); }
+.abrel.gap { background: none; }
+.abrel.gap::after { content: ""; }
+.alab { font: 0.68rem var(--font-mono); color: var(--muted); }
+.tlegend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.78rem; color: var(--chalk-dim); align-items: center; }
+.tlegend .tbox { min-width: 22px; height: 22px; font-size: 0.7rem; display: inline-grid; vertical-align: middle; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>sort_vect adım adım</h1>
+  <p class="lede">Bu sayfa <code>PmergeMe.cpp</code>'deki <code>sort_vect</code> fonksiyonunun JavaScript'e satır satır çevrilmiş halini çalıştırır. Üstteki ağaç bütün özyinelemeyi tek bakışta gösterir. Altta solda kodun hangi satırda olduğunu, sağda o çağrının değişkenlerini görürsün. Kendi sayılarını yaz, <span class="kbd">←</span> <span class="kbd">→</span> ile ilerle, <span class="kbd">boşluk</span> ile oynat.</p>
+</header>
+
+<div class="controls" role="group" aria-label="Kontroller">
+  <label for="inp">Girdi (1–21 pozitif sayı)</label>
+  <input id="inp" type="text" value="8 3 5 1 7 2 6 4 9" spellcheck="false">
+  <button id="run" class="primary">Çalıştır</button>
+  <button id="rnd">Rastgele</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="first" title="Başa dön">⏮</button>
+  <button id="prev" title="Geri (←)">◀ Geri</button>
+  <button id="next" title="İleri (→)">İleri ▶</button>
+  <button id="play" title="Oynat / durdur (boşluk)">▶ Oynat</button>
+  <button id="nextins" title="Bir sonraki main.insert adımına atla">Sonraki ekleme ⇥</button>
+  <div class="slider"><input id="seek" type="range" min="0" max="0" value="0" aria-label="Adım"><span class="stepinfo" id="stepinfo">0 / 0</span></div>
+  <span class="err" id="err" hidden></span>
+</div>
+
+<details class="treebox" id="treebox" open>
+  <summary class="tree-head"><h2>Özyineleme ağacı</h2><span class="toggle-hint">tıkla: aç / kapat</span></summary>
+  <div class="treebody">
+  <div class="tree-head">
+    <p>Sol sütun aşağı iner: her seviyede sayılar çiftlenir, sadece büyükler (parlak kutu) bir alt seviyeye gider. Tek eleman kalınca base case. Sağ sütun yukarı çıkar: alttan sıralı gelen büyüklerin arasına küçükler (yeşil) Jacobsthal sırasıyla eklenir. O anki adımın seviyesi sarı çerçeveli.</p>
+  </div>
+  <div class="tlegend">
+    <span><span class="tbox">9</span>çiftin büyüğü, aşağı gider</span>
+    <span><span class="tbox small">7</span>çiftin küçüğü, pending'e kalır</span>
+    <span><span class="tbox odd">4</span>tek kalan</span>
+    <span><span class="tbox ins">3</span>bu seviyede eklenen (b)</span>
+  </div>
+  <div class="tree-scroll"><div class="tree" id="tree"></div></div>
+  </div>
+</details>
+
+<div class="grid">
+  <section class="panel" aria-label="Kod">
+    <div class="panel-head"><h2>PmergeMe.cpp · sort_vect</h2><span class="meta">satır numaraları fonksiyonun içinde</span></div>
+    <div class="code" id="codebox"><pre id="code"></pre></div>
+  </section>
+
+  <section class="panel" aria-label="Durum">
+    <div class="panel-head"><h2>O anki durum</h2><span class="meta" id="linemeta"></span></div>
+    <div class="state">
+      <div class="note" id="note"></div>
+      <div class="var">
+        <h3>Çağrı yığını</h3>
+        <div class="stack" id="stack"></div>
+      </div>
+      <div class="counters" id="counters"></div>
+      <div id="vars" class="state" style="padding:0"></div>
+    </div>
+  </section>
+</div>
+
+<section class="concepts" aria-label="Kavramlar">
+  <div class="concept">
+    <h2>Çiftler: (büyük, küçük)</h2>
+    <p>Satır 7-13: sayılar ikişer ikişer alınır, her çift için <b>tek</b> karşılaştırma yapılır. <code>pair.first</code> büyük, <code>pair.second</code> küçük. Sayı adedi tekse sonuncu çiftsiz kalır (satır 30-31).</p>
+  </div>
+  <div class="concept">
+    <h2>Tek recursive çağrı</h2>
+    <p>Satır 19: sadece büyükler (<code>bigger</code>) kendini çağırarak sıralanır. Merge sort iki yarıyı da sıralardı. Burada küçükler özyinelemeye hiç girmez, sonra eklenir. Ağaçta sol sütunun her seviyede yarıya inmesi bu.</p>
+  </div>
+  <div class="concept">
+    <h2>Eşi bulma</h2>
+    <p>Satır 22-29: alt çağrı <code>bigger</code>'ın sırasını değiştirdi. Her sıralı büyüğün küçük eşi <code>pairs</code> içinde değeriyle bulunur ve çift silinir (<code>erase</code>), böylece aynı değer iki kez varsa ikinci arama bir sonraki çifte gider. Bu <code>!=</code> kontrolleri sıralama karşılaştırması sayılmaz.</p>
+  </div>
+  <div class="concept">
+    <h2>a'lar ve b'ler</h2>
+    <p>Alt çağrı dönünce büyükler sıralıdır: <b>a1 ≤ a2 ≤ a3 …</b> Her <b>a<sub>i</sub></b>'nin çiftteki küçüğü <b>b<sub>i</sub></b>, yani <b>b<sub>i</sub> ≤ a<sub>i</sub></b> garanti. Numara, a'nın sıralı zincirdeki yeri. <b>b1</b> ≤ a1 ve a1 zincirin en küçüğü, bu yüzden b1 karşılaştırmasız en başa gider. b<sub>i</sub> aranırken sadece a<sub>i</sub>'nin soluna bakılır. Tek kalan sayı en sondaki b'dir, a'sı yoktur.</p>
+  </div>
+  <div class="concept">
+    <h2>pos: eşin şu anki yeri</h2>
+    <p><code>pos[k]</code> = <code>pending[k]</code>'nin eşi main'de kaçıncı sırada. b1 başa eklendiği için başta <code>k+1</code>. Her <code>insert</code>'ten sonra <code>left</code>'e eşit/büyük olanlar +1. Tek kalanın eşi yok, onun pos'u başta main'in boyu, yani "bütün zincir".</p>
+  </div>
+  <div class="concept">
+    <h2>lower_bound = binary search</h2>
+    <p>Satır 47: <code>std::lower_bound</code> sıralı <code>[begin, begin + pos)</code> aralığında değerden küçük olmayan ilk yeri bulur. Aralık eşin solu olduğu için küçük, ve 2<sup>k</sup>−1 boyunda olduğunda tam k karşılaştırma yapılır.</p>
+  </div>
+  <div class="concept">
+    <h2>Jacobsthal blokları</h2>
+    <p><code>low_border</code>=önceki sınır, <code>high_border</code>=şu anki sınır, <code>start</code>=pending'e kırpılmış hali. Blok <code>start</code>'tan <code>low_border+1</code>'e iner. Sonra <code>yeni = high + 2·low</code>: 3, 5, 11, 21, 43… Sıra: 3 2 | 5 4 | 11…6 | 21…12.</p>
+  </div>
+  <div class="concept">
+    <h2>Karşılaştırma sınırı F(n)</h2>
+    <p>Ford-Johnson'ın en kötü durumda yaptığı karşılaştırma sayısı. Sayaç sağ üstte. Rastgele girdilerde genelde altında kalırsın, en kötü girdide tam eşit olursun. Merge sort n=21'de 74 yapardı.</p>
+    <div class="ftable"><table id="ftable"></table></div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const CODE = String.raw`static void sort_vect(std::vector<int>& v)
+{
+    if (v.size() <= 1)
+        return;
+
+    std::vector<std::pair<int, int> > pairs;
+    for (size_t i = 0; i + 1 < v.size(); i += 2)
+    {
+        if (v[i] < v[i + 1])
+            pairs.push_back(std::make_pair(v[i + 1], v[i]));
+        else
+            pairs.push_back(std::make_pair(v[i], v[i + 1]));
+    }
+
+    std::vector<int> bigger;
+    for (size_t i = 0; i < pairs.size(); i++)
+        bigger.push_back(pairs[i].first);
+
+    sort_vect(bigger);
+
+    std::vector<int> pending;
+    for (size_t i = 0; i < bigger.size(); i++)
+    {
+        size_t j = 0;
+        while (pairs[j].first != bigger[i])
+            j++;
+        pending.push_back(pairs[j].second);
+        pairs.erase(pairs.begin() + j);
+    }
+    if (v.size() % 2 == 1)
+        pending.push_back(v.back());
+
+    std::vector<int> main(bigger);
+    main.insert(main.begin(), pending[0]);
+
+    std::vector<size_t> pos;
+    for (size_t i = 0; i < pending.size(); i++)
+        pos.push_back(i + 1);
+
+    size_t low_border = 1;
+    size_t high_border = 3;
+    while (low_border < pending.size())
+    {
+        size_t start = std::min(high_border, pending.size());
+        for (size_t i = start; i > low_border; i--)
+        {
+            std::vector<int>::iterator it = std::lower_bound(main.begin(), main.begin() + pos[i - 1], pending[i - 1]);
+            size_t left = it - main.begin();
+            main.insert(it, pending[i - 1]);
+            for (size_t k = 0; k < pos.size(); k++)
+                if (pos[k] >= left)
+                    pos[k]++;
+        }
+        size_t new_border = high_border + 2 * low_border;
+        low_border = high_border;
+        high_border = new_border;
+    }
+    v = main;
+}`.split("\n");
+
+const F = [0,0,1,3,5,7,10,13,16,19,22,26,30,34,38,42,46,50,54,58,62,66];
+const CMP_LINES = new Set([9, 47]);
+const INSERT_LINES = new Set([34, 49]);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const vals = (a) => "[" + a.map((x) => x.v).join(" ") + "]";
+
+/* ---------- simülasyon: sort_vect'in birebir JS karşılığı ---------- */
+function jacobOrder(n) {
+  const out = []; let low = 1, high = 3;
+  while (low < n) {
+    const start = Math.min(high, n);
+    const block = [];
+    for (let i = start; i > low; i--) block.push(i);
+    if (block.length) out.push(block);
+    const nb = high + 2 * low; low = high; high = nb;
+  }
+  return out;
+}
+
+function simulate(input) {
+  const steps = []; const stack = []; let cmp = 0; let level = 0;
+  const tree = { down: [], up: [], depth: 0 };
+  function snap(line, note, kind) {
+    steps.push({ line, note, kind: kind || "", cmp, stack: clone(stack) });
+  }
+  function sort(v) {
+    const lv = level++;
+    const f = { level: lv, v: clone(v), phase: "pair", pairs: null, pairsLeft: null, cmpPair: null,
+      bigger: null, pending: null, main: null, pos: null, done: [], matchI: null,
+      low: null, high: null, start: null, i: null, lbFirst: null, lbCount: null, mid: null,
+      left: null, newIdx: null, posChanged: [], hist: [] };
+    stack.push(f);
+    tree.down[lv] = { items: clone(v), bigIds: [], oddId: v.length % 2 === 1 && v.length > 1 ? v[v.length - 1].id : null };
+    tree.depth = Math.max(tree.depth, lv);
+    if (v.length <= 1) {
+      f.phase = "base";
+      tree.up[lv] = { items: clone(v), newIds: [], labels: {} };
+      snap(3, `<code>v.size() = ${v.length}</code> ≤ 1. <b>Base case:</b> tek sayı zaten sıralı, hiçbir şey yapmadan dön.`, "done");
+      stack.pop(); level--; return v;
+    }
+    snap(3, `<code>v.size() = ${v.length}</code>, base case değil. Seviye <b>${lv}</b>: ${vals(v)}.`);
+    f.pairs = [];
+    snap(6, `Boş <code>pairs</code> açıldı. Sayılar ikişer ikişer çiftlenecek, her çift bir <code>(büyük, küçük)</code>.`);
+    for (let i = 0; i + 1 < v.length; i += 2) {
+      f.cmpPair = [i, i + 1]; cmp++;
+      const lt = v[i].v < v[i + 1].v;
+      snap(9, `Karşılaştırma: <code>v[${i}] = ${v[i].v}</code> &lt; <code>v[${i+1}] = ${v[i+1].v}</code> ? → <b>${lt ? "evet" : "hayır"}</b>. Büyük olan <b>${lt ? v[i+1].v : v[i].v}</b>.`, "cmp");
+      const p = lt ? [v[i + 1], v[i]] : [v[i], v[i + 1]];
+      f.pairs.push(p); tree.down[lv].bigIds.push(p[0].id);
+      snap(lt ? 10 : 12, `<code>pairs.push_back(make_pair(${p[0].v}, ${p[1].v}))</code>: first = büyük, second = küçük.`);
+    }
+    f.cmpPair = null;
+    f.bigger = f.pairs.map((p) => p[0]);
+    snap(17, `<code>bigger</code> = çiftlerin büyükleri: ${vals(f.bigger)}. Küçükler şimdilik <code>pairs</code>'te bekliyor.`);
+    snap(19, `<code>sort_vect(bigger)</code>: ${f.bigger.length} sayıyla kendini çağırıyor. Bu çağrı burada bekler. Merge sort'tan farkı: <b>tek</b> recursive çağrı, sadece büyükler.`);
+    const sorted = sort(clone(f.bigger));
+    f.bigger = sorted; f.phase = "match";
+    snap(19, `Alt çağrı döndü. <code>bigger</code> artık <b>sıralı</b>: ${vals(sorted)}. Ama sırası değişti, eşleri yeniden bulmak lazım.`, "done");
+    f.pending = []; f.pairsLeft = clone(f.pairs);
+    snap(21, `Boş <code>pending</code> açıldı. Her sıralı büyüğün küçük eşi aynı sırayla buraya girecek.`);
+    for (let i = 0; i < f.bigger.length; i++) {
+      let j = 0;
+      while (f.pairsLeft[j][0].v !== f.bigger[i].v) j++;
+      f.matchI = i;
+      const found = f.pairsLeft[j];
+      f.pending.push(found[1]);
+      snap(27, `<code>bigger[${i}] = ${f.bigger[i].v}</code>: pairs'te ilk eşleşen çift <code>j = ${j}</code>, yani <code>(${found[0].v}, ${found[1].v})</code>. Küçüğü <b>b${i+1} = ${found[1].v}</b> olarak pending'e girdi.`);
+      f.pairsLeft.splice(j, 1);
+      snap(28, `<code>pairs.erase(pairs.begin() + ${j})</code>: kullanılan çift silindi. Aynı değer tekrar gelirse sıradaki çifte gidilir.`);
+    }
+    f.matchI = null;
+    if (v.length % 2 === 1) {
+      f.pending.push(v[v.length - 1]);
+      snap(31, `Sayı adedi tek (${v.length}). Çiftsiz kalan <b>${v[v.length-1].v}</b> pending'in sonuna eklendi: <code>b${f.pending.length}</code>. Eşi yok.`);
+    } else {
+      snap(30, `Sayı adedi çift (${v.length}), çiftsiz kalan yok.`);
+    }
+    f.main = clone(f.bigger);
+    snap(33, `<code>main</code> = sıralı büyükler: ${vals(f.main)}.`);
+    f.main.unshift(f.pending[0]); f.done = [0]; f.newIdx = 0;
+    snap(34, `<code>pending[0] = ${f.pending[0].v}</code> main'in <b>başına</b>. Karşılaştırma gerekmez: eşi main'in en küçüğü, b1 ondan da küçük.`, "done");
+    f.newIdx = null;
+    f.pos = f.pending.map((_, k) => k + 1); f.phase = "insert";
+    f.hist.push({ b: "b1", val: f.pending[0].v, range: "başa", left: 0, main: f.main.map((x) => x.v), pos: f.pos.slice(), changed: [] });
+    const oddNote = v.length % 2 === 1 ? ` Tek kalanın pos'u (${f.pos[f.pos.length-1]}) = main.size(), yani bütün zincir.` : "";
+    snap(38, `<code>pos</code> oluşturuldu: <code>pos[k] = k+1</code>. Anlamı: pending[k]'nin eşi main'de bu indekste.${oddNote}`);
+    f.low = 1; f.high = 3;
+    snap(41, `<code>low_border = 1</code> (b1 zaten eklendi), <code>high_border = 3</code> (ilk Jacobsthal sınırı).`);
+    while (f.low < f.pending.length) {
+      f.start = Math.min(f.high, f.pending.length);
+      snap(44, `Yeni blok: <code>low_border=${f.low}</code> &lt; <code>pending.size()=${f.pending.length}</code>. <code>start = min(${f.high}, ${f.pending.length}) = ${f.start}</code>. Bu blok b${f.start}'ten b${f.low+1}'e iner.`);
+      for (let i = f.start; i > f.low; i--) {
+        f.i = i;
+        const val = f.pending[i - 1].v;
+        let first = 0, count = f.pos[i - 1];
+        const range0 = count;
+        f.lbFirst = first; f.lbCount = count; f.mid = null; f.posChanged = [];
+        snap(47, `Sıradaki <b>b${i} = ${val}</b>. <code>lower_bound</code> aralığı <code>[0, pos[${i-1}]) = [0, ${count})</code>${count < f.main.length ? ": eşinin solu, sağına bakmaya gerek yok." : ": main'in tamamı (eşi yok)."}`);
+        while (count > 0) {
+          const step = Math.floor(count / 2), it = first + step;
+          f.mid = it; cmp++;
+          const lt = f.main[it].v < val;
+          snap(47, `lower_bound içinde karşılaştırma: <code>main[${it}] = ${f.main[it].v}</code> &lt; <code>${val}</code> ? → <b>${lt ? "evet" : "hayır"}</b>. ${lt ? `Sağ tarafta ara: aralık <code>[${it+1}, ${first+count})</code>.` : `Sol tarafta ara: aralık <code>[${first}, ${it})</code>.`}`, "cmp");
+          if (lt) { first = it + 1; count -= step + 1; } else count = step;
+          f.lbFirst = first; f.lbCount = count;
+        }
+        f.mid = null; f.left = first;
+        snap(48, `Aralık boşaldı. <code>left = ${first}</code>: ${val} buraya girecek.`);
+        f.main.splice(first, 0, f.pending[i - 1]); f.newIdx = first; f.done.push(i - 1);
+        snap(49, `<code>main.insert(it, ${val})</code>. ${first} ve sağındaki sayılar bir sağa kaydı.`, "done");
+        const before = f.pos.slice();
+        for (let k = 0; k < f.pos.length; k++) if (f.pos[k] >= first) f.pos[k] += 1;
+        f.posChanged = f.pos.map((x, k) => x !== before[k]);
+        f.hist.push({ b: "b" + i, val, range: `[0, ${range0})`, left: first, main: f.main.map((x) => x.v), pos: f.pos.slice(), changed: f.posChanged.slice() });
+        snap(52, `<code>pos</code> güncellendi: değeri <code>≥ ${first}</code> olan her pos +1 (yeşil). Eşler main'de nereye kaydıysa pos da oraya.`);
+        f.newIdx = null; f.posChanged = []; f.lbFirst = f.lbCount = null; f.left = null;
+      }
+      const nb = f.high + 2 * f.low;
+      snap(54, `Blok bitti. <code>new_border = ${f.high} + 2·${f.low} = ${nb}</code>.`);
+      f.low = f.high; f.high = nb; f.i = null;
+      snap(56, `<code>low_border = ${f.low}</code>, <code>high_border = ${f.high}</code>.`);
+    }
+    snap(42, `<code>low_border = ${f.low}</code> ≥ <code>pending.size() = ${f.pending.length}</code>: bütün b'ler eklendi.`);
+    const labels = {};
+    f.pending.forEach((p, k) => { labels[p.id] = "b" + (k + 1); });
+    tree.up[lv] = { items: clone(f.main), newIds: f.pending.map((p) => p.id), labels };
+    snap(58, `<code>v = main</code>. Çağırana sıralı ${vals(f.main)} döner.`, "done");
+    stack.pop(); level--;
+    return f.main;
+  }
+  const result = sort(input.map((x, i) => ({ v: x, id: i })));
+  steps.push({ line: null, note: `<b>Bitti.</b> Sonuç: <code>${result.map((x) => x.v).join(" ")}</code>. Toplam <b>${cmp}</b> karşılaştırma${input.length < F.length ? `, sınır F(${input.length}) = ${F[input.length]}` : ""}.`, kind: "done", cmp, stack: [], result });
+  return { steps, tree };
+}
+
+/* ---------- ağaç ---------- */
+let tree = null;
+function boxHTML(x, cls, extra) {
+  return `<div class="tbox ${cls || ""}" data-id="${x.id}">${x.v}${extra || ""}</div>`;
+}
+function renderTree() {
+  const el = $("tree");
+  const d = tree.depth;
+  let html = `<div></div><div class="tcolhead">↓ çiftle</div><div class="tcolhead">↑ ekle</div>`;
+  for (let lv = 0; lv <= d; lv++) {
+    const down = tree.down[lv], up = tree.up[lv];
+    const base = lv === d;
+    let left = "";
+    if (base) left = down.items.map((x) => boxHTML(x)).join("");
+    else {
+      for (let i = 0; i + 1 < down.items.length; i += 2) {
+        const a = down.items[i], b = down.items[i + 1];
+        const big = (x) => down.bigIds.includes(x.id) ? "" : "small";
+        left += `<div class="tpair">${boxHTML(a, big(a))}${boxHTML(b, big(b))}</div>`;
+      }
+      if (down.oddId != null) left += boxHTML(down.items[down.items.length - 1], "odd");
+    }
+    const right = up.items.map((x) => {
+      const isNew = up.newIds.includes(x.id);
+      return boxHTML(x, isNew ? "ins" : "", isNew ? `<span class="tb">${up.labels[x.id]}</span>` : "");
+    }).join("");
+    const label = base ? `seviye ${lv} · base` : `seviye ${lv}`;
+    html += `<div class="tlabel" data-l="${lv}">${label}</div><div class="trow" data-side="down" data-l="${lv}">${left}</div><div class="trow" data-side="up" data-l="${lv}">${right}</div>`;
+  }
+  el.innerHTML = html;
+  drawArrows();
+}
+function drawArrows() {
+  const el = $("tree");
+  if (!tree) return;
+  const old = el.querySelector("svg");
+  if (old) old.remove();
+  const r0 = el.getBoundingClientRect();
+  const box = (side, lv, id) => el.querySelector(`.trow[data-side="${side}"][data-l="${lv}"] .tbox[data-id="${id}"]`);
+  const pt = (b, where) => {
+    const r = b.getBoundingClientRect();
+    const x = r.left - r0.left + r.width / 2;
+    if (where === "top") return [x, r.top - r0.top - 3];
+    if (where === "bottom") return [x, r.bottom - r0.top + 3];
+    if (where === "right") return [r.right - r0.left + 3, r.top - r0.top + r.height / 2];
+    return [r.left - r0.left - 3, r.top - r0.top + r.height / 2];
+  };
+  const lines = [];
+  for (let lv = 0; lv < tree.depth; lv++) {
+    tree.down[lv].bigIds.forEach((id) => {
+      const a = box("down", lv, id), b = box("down", lv + 1, id);
+      if (a && b) lines.push([pt(a, "bottom"), pt(b, "top")]);
+    });
+    tree.up[lv + 1].items.forEach((x) => {
+      const a = box("up", lv + 1, x.id), b = box("up", lv, x.id);
+      if (a && b) lines.push([pt(a, "top"), pt(b, "bottom")]);
+    });
+  }
+  const d = tree.depth;
+  tree.down[d].items.forEach((x) => {
+    const a = box("down", d, x.id), b = box("up", d, x.id);
+    if (a && b) lines.push([pt(a, "right"), pt(b, "left")]);
+  });
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", el.scrollWidth); svg.setAttribute("height", el.scrollHeight);
+  svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d8dcdf"/></marker></defs>` +
+    lines.map(([[x1, y1], [x2, y2]]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d8dcdf" stroke-opacity="0.75" stroke-width="1.6" stroke-linecap="round" marker-end="url(#ah)"/>`).join("");
+  el.prepend(svg);
+}
+function markTree(st) {
+  document.querySelectorAll("#tree .trow, #tree .tlabel").forEach((e) => e.classList.remove("active"));
+  if (!st.stack.length) return;
+  const f = st.stack[st.stack.length - 1];
+  const side = f.phase === "pair" ? "down" : f.phase === "base" ? null : "up";
+  document.querySelectorAll(`#tree [data-l="${f.level}"]`).forEach((e) => {
+    if (e.classList.contains("tlabel") || side === null || e.dataset.side === side) e.classList.add("active");
+  });
+}
+
+/* ---------- sağ panel ---------- */
+function valHTML(x, opts) {
+  opts = opts || {};
+  const cls = ["cell"].concat(opts.cls || []).join(" ");
+  return `<div class="${cls}"><div class="group"><span>${x.v}</span></div>${opts.label != null ? `<div class="idx">${opts.label}</div>` : ""}</div>`;
+}
+function pairHTML(p, opts) {
+  opts = opts || {};
+  const cls = ["cell"].concat(opts.cls || []).join(" ");
+  return `<div class="${cls}"><div class="group"><span class="key">${p[0].v}</span><span class="half-b">${p[1].v}</span></div>${opts.label != null ? `<div class="idx">${opts.label}</div>` : ""}</div>`;
+}
+function listHTML(arr, fn) {
+  if (!arr) return `<span class="empty">—</span>`;
+  if (!arr.length) return `<span class="empty">boş</span>`;
+  return `<div class="chips">${arr.map(fn).join("")}</div>`;
+}
+function varBlock(title, hint, body) {
+  return `<div class="var"><div class="var-head"><h3>${title}</h3>${hint ? `<span class="hint">${hint}</span>` : ""}</div>${body}</div>`;
+}
+
+const codeEl = $("code"), codeBox = $("codebox");
+codeEl.innerHTML = CODE.map((l, i) => {
+  const h = esc(l).replace(/\b(if|for|while|return|else|static|void|size_t|std::vector|std::pair|int)\b/g, '<span class="tok-k">$1</span>').replace(/(\/\/.*)$/, '<span class="tok-c">$1</span>');
+  return `<div class="ln" data-l="${i+1}"><span class="n">${i+1}</span><span>${h || " "}</span></div>`;
+}).join("");
+const lineEls = Array.from(codeEl.querySelectorAll(".ln"));
+
+let steps = [], cur = 0, timer = null, nInput = 0;
+
+function render() {
+  const st = steps[cur];
+  $("stepinfo").textContent = `${cur + 1} / ${steps.length}`;
+  $("seek").value = cur;
+  lineEls.forEach((el) => el.classList.remove("cur", "cmpline"));
+  if (st.line) {
+    const el = lineEls[st.line - 1];
+    el.classList.add("cur");
+    if (CMP_LINES.has(st.line) && st.kind === "cmp") el.classList.add("cmpline");
+    const top = el.offsetTop, h = codeBox.clientHeight;
+    if (top < codeBox.scrollTop + 30 || top > codeBox.scrollTop + h - 50) codeBox.scrollTop = Math.max(0, top - h / 3);
+    $("linemeta").textContent = `satır ${st.line}`;
+  } else $("linemeta").textContent = "";
+  const note = $("note");
+  note.className = "note" + (st.kind ? " " + st.kind : "");
+  note.innerHTML = st.note;
+  markTree(st);
+
+  $("stack").innerHTML = st.stack.length
+    ? st.stack.map((f, i) => `<span class="frame${i === st.stack.length - 1 ? " active" : ""}">seviye ${f.level} · ${f.v.length} sayı</span>`).join('<span class="frame-arrow">›</span>')
+    : `<span class="frame">yığın boş</span>`;
+  const bound = nInput < F.length ? F[nInput] : null;
+  $("counters").innerHTML = `<span>n = <b>${nInput}</b></span><span class="c">karşılaştırma = <b>${st.cmp}</b></span>${bound != null ? `<span>sınır F(${nInput}) = <b>${bound}</b></span>` : ""}`;
+
+  const vars = $("vars");
+  if (!st.stack.length) {
+    vars.innerHTML = varBlock("Sonuç", "en üst çağrının v'si", listHTML(st.result, (x, i) => valHTML(x, { label: i })));
+    return;
+  }
+  const f = st.stack[st.stack.length - 1];
+  let html = "";
+
+  html += varBlock("v", `bu çağrının girdisi · ${f.v.length} sayı`, listHTML(f.v, (x, i) => {
+    const cls = [];
+    if (f.cmpPair && (i === f.cmpPair[0] || i === f.cmpPair[1])) cls.push("pair");
+    const odd = f.v.length % 2 === 1 && f.v.length > 1 && i === f.v.length - 1;
+    return valHTML(x, { label: odd ? `${i} tek` : i, cls });
+  }));
+
+  const pairsShown = f.pairsLeft || f.pairs;
+  if (pairsShown) html += varBlock("pairs", f.pairsLeft ? "kalan çiftler · (büyük | küçük)" : "(büyük | küçük) · mavi = first", listHTML(pairsShown, (p, i) => pairHTML(p, { label: i })));
+  if (f.bigger) html += varBlock("bigger", f.phase === "pair" ? "çiftlerin büyükleri" : "alt çağrıdan sıralı döndü", listHTML(f.bigger, (x, i) => valHTML(x, { label: i, cls: f.matchI === i ? ["cur"] : [] })));
+
+  if (f.main) {
+    const inSearch = f.lbFirst != null && f.lbCount != null;
+    html += varBlock("main", inSearch ? `lower_bound aralığı <span class="bracket">[${f.lbFirst}, ${f.lbFirst + f.lbCount})</span>` : "sıralı zincir", listHTML(f.main, (x, i) => {
+      const cls = [];
+      if (inSearch) {
+        if (i >= f.lbFirst && i < f.lbFirst + f.lbCount) cls.push("inrange"); else cls.push("out");
+        if (f.mid === i) cls.push("mid");
+      }
+      if (f.newIdx === i) cls.push("new");
+      return valHTML(x, { label: i, cls });
+    }));
+  }
+  if (f.pending) {
+    const oddIdx = f.v.length % 2 === 1 && f.pending.length > f.bigger.length ? f.pending.length - 1 : -1;
+    html += varBlock("pending", "b'ler · ✓ = main'e eklendi", listHTML(f.pending, (x, k) => {
+      const cls = [];
+      if (f.done.includes(k)) cls.push("done");
+      if (f.i != null && k === f.i - 1 && !f.done.includes(k)) cls.push("cur");
+      return valHTML(x, { label: `b${k+1}${k === oddIdx ? " (tek)" : ""}`, cls });
+    }));
+  }
+  if (f.pending && f.phase !== "pair") {
+    const n = Math.max(f.bigger.length, f.pending.length);
+    const oddCol = f.v.length % 2 === 1 ? f.bigger.length : -1;
+    let cols = "";
+    for (let k = 0; k < n; k++) {
+      const a = k < f.bigger.length ? f.bigger[k] : null;
+      const b = k < f.pending.length ? f.pending[k] : null;
+      const done = f.done.includes(k);
+      const cur = f.i != null && k === f.i - 1 && !done;
+      const searching = f.i != null && f.lbFirst != null;
+      const aCls = ["abox", "a"];
+      if (searching && k < f.i - 1) aCls.push("inr");
+      if (searching && k === f.i - 1) aCls.push("partner");
+      const bCls = ["abox", "b"];
+      if (k === oddCol) bCls.push("odd");
+      cols += `<div class="abcol${cur ? " cur" : ""}${done ? " done" : ""}${f.matchI === k ? " cur" : ""}">` +
+        `<div class="alab">${a ? "a" + (k + 1) : "eşi yok"}</div>` +
+        (a ? `<div class="${aCls.join(" ")}">${a.v}</div>` : `<div class="abox none">—</div>`) +
+        `<div class="abrel${a && b ? "" : " gap"}"></div>` +
+        (b ? `<div class="${bCls.join(" ")}">${b.v}</div>` : `<div class="abox none">?</div>`) +
+        `<div class="alab">b${k + 1}${k === oddCol ? " (tek)" : ""}${done ? " ✓" : ""}</div></div>`;
+    }
+    const hint = f.lbFirst != null && f.i != null
+      ? (f.i - 1 < f.bigger.length ? `b${f.i} aranıyor: sadece eşi a${f.i}'in solunda (mavi) · b${f.i} ≤ a${f.i}, sağına bakmaya gerek yok` : `b${f.i} tek kalan, eşi yok: bütün zincirde aranır`)
+      : "üstte sıralı büyükler (a), altta çiftteki küçükleri (b) · her b ≤ üstündeki a";
+    html += varBlock("a'lar ve b'ler", hint, `<div class="ab">${cols}</div>`);
+  }
+  if (f.pos) {
+    const oddIdx = f.v.length % 2 === 1 ? f.pending.length - 1 : -1;
+    const head = `<tr><th>k</th>${f.pos.map((_, k) => `<td${f.i === k + 1 ? ' class="curk"' : ""}>${k}</td>`).join("")}</tr>`;
+    const row = `<tr><th>pos[k]</th>${f.pos.map((x, k) => `<td class="${f.posChanged[k] ? "chg" : ""}${f.i === k + 1 ? " curk" : ""}">${x}</td>`).join("")}</tr>`;
+    const partner = `<tr><th>eşi main'de</th>${f.pos.map((x, k) => `<td>${k === oddIdx ? "yok" : (f.main[x] ? f.main[x].v : "?")}</td>`).join("")}</tr>`;
+    html += varBlock("pos", "pending[k]'nin eşi main'in kaçıncı indeksinde", `<div class="tablewrap"><table class="pos">${head}${row}${partner}</table></div>`);
+  }
+  if (f.hist && f.hist.length) {
+    const rows = f.hist.map((h, r) => `<tr${r === f.hist.length - 1 ? ' class="last"' : ""}><td>${h.b} = ${h.val}</td><td>${h.range}</td><td>${h.left}</td><td class="hm">${h.main.map((x, j) => `<span class="${j === h.left ? "hn" : ""}">${x}</span>`).join(" ")}</td><td class="hm">${h.pos.map((x, k) => `<span class="${h.changed[k] ? "hc" : ""}">${x}</span>`).join(" ")}</td></tr>`).join("");
+    html += varBlock("Ekleme geçmişi", "her satır bir insert sonrası · yeşil = yeni eklenen sayı / değişen pos", `<div class="tablewrap"><table class="pos hist"><tr><th>eklenen</th><th>aralık</th><th>left</th><th>main</th><th>pos[0..]</th></tr>${rows}</table></div>`);
+  }
+  if (f.low != null) {
+    const kv = (k, x, hot) => `<span class="kv${hot ? " hot" : ""}"><span class="k">${k} = </span>${x}</span>`;
+    html += varBlock("Jacobsthal", "", `<div class="borders">${kv("low_border", f.low, st.line === 56)}${kv("high_border", f.high, st.line === 56)}${f.start != null ? kv("start", f.start, st.line === 44) : ""}${f.i != null ? kv("i", f.i) : ""}${f.lbFirst != null ? kv("first", f.lbFirst) : ""}${f.lbCount != null ? kv("count", f.lbCount) : ""}${f.mid != null ? kv("it", f.mid, true) : ""}${f.left != null ? kv("left", f.left, true) : ""}</div>`);
+    const blocks = jacobOrder(f.pending.length);
+    const ord = blocks.map((b) => b.map((i) => {
+      const c = f.done.includes(i - 1) ? "past" : (f.i === i ? "cur" : "");
+      return `<span class="o ${c}">b${i}</span>`;
+    }).join("")).join('<span class="bar">|</span>');
+    html += varBlock("Ekleme sırası", `pending.size() = ${f.pending.length} için`, `<div class="order">${ord || '<span class="empty">eklenecek b yok (sadece b1)</span>'}</div>`);
+  }
+  if (st.stack.length > 1) {
+    const rows = st.stack.slice(0, -1).map((p) => `<div class="parent-row"><span class="mono">seviye ${p.level}</span>${listHTML(p.v, (x) => valHTML(x))}</div>`).join("");
+    html += varBlock("Bekleyen üst çağrılar", "her biri kendi pairs'iyle bekliyor", `<div class="parents">${rows}</div>`);
+  }
+  vars.innerHTML = html;
+}
+
+function go(i) { cur = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶ Oynat"; } }
+function play() {
+  if (timer) return stop();
+  if (cur >= steps.length - 1) go(0);
+  $("play").textContent = "⏸ Durdur";
+  timer = setInterval(() => { if (cur >= steps.length - 1) stop(); else go(cur + 1); }, 650);
+}
+function load() {
+  stop();
+  const raw = $("inp").value.trim().split(/[\s,]+/).filter(Boolean);
+  const nums = raw.map(Number);
+  const err = $("err");
+  if (!raw.length || nums.some((x) => !Number.isInteger(x) || x <= 0) || nums.length > 21) {
+    err.hidden = false;
+    err.textContent = "1 ile 21 arasında, boşlukla ayrılmış pozitif tam sayı yaz.";
+    return;
+  }
+  err.hidden = true;
+  nInput = nums.length;
+  const sim = simulate(nums);
+  steps = sim.steps; tree = sim.tree;
+  renderTree();
+  $("seek").max = steps.length - 1;
+  go(0);
+}
+
+$("run").onclick = load;
+$("inp").addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+$("rnd").onclick = () => {
+  const n = 5 + Math.floor(Math.random() * 12);
+  $("inp").value = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 99)).join(" ");
+  load();
+};
+$("first").onclick = () => { stop(); go(0); };
+$("prev").onclick = () => { stop(); go(cur - 1); };
+$("next").onclick = () => { stop(); go(cur + 1); };
+$("play").onclick = play;
+$("nextins").onclick = () => { stop(); for (let i = cur + 1; i < steps.length; i++) if (INSERT_LINES.has(steps[i].line)) return go(i); go(steps.length - 1); };
+$("seek").addEventListener("input", (e) => { stop(); go(+e.target.value); });
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" && e.target.type === "text") return;
+  if (e.key === "ArrowRight") { stop(); go(cur + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { stop(); go(cur - 1); e.preventDefault(); }
+  else if (e.key === " ") { play(); e.preventDefault(); }
+});
+window.addEventListener("resize", drawArrows);
+$("treebox").addEventListener("toggle", () => { if ($("treebox").open) drawArrows(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawArrows);
+
+$("ftable").innerHTML = `<tr><th>n</th>${F.slice(1).map((_, i) => `<td>${i+1}</td>`).join("")}</tr><tr><th>F(n)</th>${F.slice(1).map((x) => `<td>${x}</td>`).join("")}</tr>`;
+load();
+</script>
+</body>
+</html>
